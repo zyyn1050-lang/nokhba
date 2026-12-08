@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 14mm;
+    background-color: #FFFFFF;
+  }
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    direction: rtl;
+    text-align: right;
+    font-family: 'DejaVu Sans', 'Noto Naskh Arabic', sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.6;
+    color: #111827;
+    background-color: #FFFFFF;
+  }
+  .header-banner {
+    background-color: #5B21B6;
+    color: #FFFFFF;
+    margin: -16mm -14mm 16px -14mm;
+    padding: 22px 14mm;
+  }
+  .header-banner h1 {
+    font-size: 19pt;
+    margin: 0 0 4px 0;
+  }
+  .header-banner p {
+    font-size: 10.5pt;
+    margin: 0;
+    color: #EDE9FE;
+  }
+  h2 {
+    font-size: 13pt;
+    color: #5B21B6;
+    border-right: 4px solid #6D28D9;
+    padding-right: 8px;
+    margin-top: 18px;
+    margin-bottom: 8px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11pt;
+    color: #111827;
+    margin-top: 12px;
+    margin-bottom: 6px;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 0 0 8px 0;
+  }
+  ul, ol {
+    margin: 0 0 10px 0;
+    padding-right: 20px;
+  }
+  li {
+    margin-bottom: 4px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px 0;
+    font-size: 9.5pt;
+  }
+  th {
+    background-color: #111827;
+    color: #FFFFFF;
+    padding: 7px 8px;
+    text-align: right;
+    border: 1px solid #111827;
+  }
+  td {
+    padding: 6px 8px;
+    border: 1px solid #D1D5DB;
+    vertical-align: top;
+  }
+  tr {
+    page-break-inside: avoid;
+  }
+  .callout {
+    background-color: #F8F7FC;
+    border: 1px solid #DDD6FE;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin: 10px 0;
+    page-break-inside: avoid;
+  }
+  .code-block {
+    background-color: #F3F4F6;
+    border: 1px solid #E5E7EB;
+    padding: 8px 10px;
+    font-family: 'DejaVu Sans Mono', monospace;
+    font-size: 9pt;
+    direction: ltr;
+    text-align: left;
+    margin: 8px 0;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+  }
+</style>
+</head>
+<body>
+  <div class="header-banner">
+    <h1>التقرير التقني ودليل التسليم والتشغيل — منصة NOKHBA | نُخبة</h1>
+    <p>الشعار: «تعلّم اليوم، وتفوّق غداً» • منصة تعليمية ذكية لطلاب المنهج اليمني</p>
+  </div>
+
+  <h2>1. نظرة عامة والهوية البصرية</h2>
+  <p>منصة <strong>NOKHBA | نُخبة</strong> هي تطبيق ويب تعليمي باللغة العربية ودعم كامل للاتجاه من اليمين إلى اليسار (RTL)، موجه لطلاب المنهج اليمني من الصف الأول الابتدائي وحتى الصف الثالث الثانوي. تعتمد الهوية البصرية على الأبيض للخلفيات، والبنفسجي للعناصر التفاعلية والأزرار، والأسود للنصوص وتفاصيل شخصية الروبوت الذكي.</p>
+
+  <h2>2. بنية المشروع الكاملة (Project Structure)</h2>
+  <div class="code-block">nokhba-project/
+├── index.html                        # نقطة دخول HTML مع دعم RTL وخطوط Cairo و Tajawal
+├── package.json                      # تعريف المشروع والاعتماديات وأوامر التشغيل
+├── vite.config.js                    # إعدادات خادم التطوير والبناء (Vite)
+├── .env.example                      # قالب متغيرات البيئة دون أي أسرار أو كلمات مرور
+├── README.md                         # دليل التشغيل السريع والنواقص الفنية
+├── public/assets/
+│   ├── nokhba-logo.svg               # الشعار الرسمي للمنصة
+│   └── nokhba-robot.svg              # شخصية الروبوت الذكي بالبنفسجي والأسود
+├── src/
+│   ├── main.jsx                      # نقطة تشغيل React
+│   ├── App.jsx                       # الهيكل الرئيسي وشريط التنقل وربط جميع الأقسام
+│   ├── styles/global.css             # نظام الألوان والتصميم المتجاوب
+│   ├── data/curriculum.js            # المراحل الدراسية اليمنية، المواد، الكتب، الأسئلة، المستويات
+│   ├── services/apiClient.js         # عميل الاتصال بالخادم الخلفي ومسارات AI
+│   └── components/
+│       ├── RobotAssistant.jsx        # بطاقة الروبوت الذكي والتلميحات
+│       ├── AuthModal.jsx             # التسجيل، تسجيل الدخول، الاستعادة، وحقل اسم المدرسة
+│       ├── LibrarySection.jsx        # المكتبة الرقمية وقارئ الكتب والإشارات والملاحظات
+│       ├── InteractiveLabsSection.jsx# مختبرات العلوم والرياضيات واللغة العربية
+│       ├── AiAssistantSection.jsx    # المساعد الذكي NOKHBA AI والمساعدون المتخصصون
+│       ├── WeeklyQuizSection.jsx     # الاختبارات الأسبوعية والتصحيح الفوري
+│       ├── LiveCompetitionsSection.jsx# المسابقات المباشرة واحتساب النقاط
+│       ├── CommunitySafeChatSection.jsx# المجتمع الطلابي ونظام الدردشة الآمنة (12+)
+│       ├── TeacherStudyRoomsSection.jsx# غرف الدراسة والسبورة التفاعلية وبوابة المعلمين
+│       ├── ProfileReportsSection.jsx # الملف الشخصي العام، تعديل المدرسة، الخطة والتقارير
+│       └── OwnerAndFounderSection.jsx# صفحة مؤسسة الموقع ولوحة تحكم المالكة
+└── backend/
+    ├── server.js                     # خادم Express مبدئي (/api/health, /api/books, /api/ai/ask)
+    └── sql/
+        ├── schema.sql                # هيكل جداول PostgreSQL الكامل
+        └── seed.sql                  # بيانات تجريبية أولية للتطوير دون أسرار</div>
+
+  <h2>3. خطوات التشغيل على الكمبيوتر والمكتبات المطلوبة</h2>
+  <ol>
+    <li>تثبيت بيئة <strong>Node.js</strong> (إصدار 18 LTS أو أحدث).</li>
+    <li>فك ضغط ملف <code>nokhba-project.zip</code> والدخول إلى المجلد عبر الطرفية.</li>
+    <li>تثبيت المكتبات عبر الأمر <code>npm install</code> (تشمل: <code>react</code>، <code>react-dom</code>، <code>lucide-react</code>، وأدوات التطوير <code>vite</code> و<code>@vitejs/plugin-react</code>، وحزم الخادم الاختيارية <code>express</code>، <code>cors</code>، <code>dotenv</code>).</li>
+    <li>نسخ <code>.env.example</code> إلى <code>.env</code> وتعبئة متغيرات البيئة في بيئة الاستضافة الآمنة.</li>
+    <li>تشغيل الواجهة الأمامية بالأمر <code>npm run dev</code> وفتح الرابط المحلي على المتصفح أو الهاتف.</li>
+    <li>تشغيل الخادم المبدئي بالأمر <code>npm run server</code> وتطبيق ملفات SQL على قاعدة بيانات PostgreSQL عند تجهيزها.</li>
+  </ol>
+
+  <h2>4. حالة الجاهزية الفنية والأخطاء والنواقص الموثقة بشفافية</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>النظام / القسم</th>
+        <th>الحالة الحالية</th>
+        <th>ما يلزم للإطلاق الفعلي</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>الهوية البصرية، الروبوت، والصفحة الرئيسية</td>
+        <td>جاهزة وتعمل في الواجهة</td>
+        <td>تحديث النصوص والروابط النهائية عند النشر على النطاق المخصص.</td>
+      </tr>
+      <tr>
+        <td>التسجيل، اسم المدرسة، والملف الشخصي</td>
+        <td>تعمل في ذاكرة المتصفح (State)</td>
+        <td>ربط قاعدة بيانات PostgreSQL ومصادقة JWT والتحقق الفعلي عبر البريد الإلكتروني.</td>
+      </tr>
+      <tr>
+        <td>المكتبة الرقمية وقارئ الكتب</td>
+        <td>تعمل بنماذج كتب تفاعلية</td>
+        <td>رفع ملفات كتب المنهج اليمني الكاملة إلى تخزين سحابي وربطها بجدول <code>books</code>.</td>
+      </tr>
+      <tr>
+        <td>الأنشطة والمختبرات التفاعلية</td>
+        <td>تعمل (العلوم، الرياضيات، العربية)</td>
+        <td>توسيع تجارب الأحياء واللغة الإنجليزية الصوتية لجميع الصفوف.</td>
+      </tr>
+      <tr>
+        <td>المساعد الذكي NOKHBA AI</td>
+        <td>واجهة جاهزة + رد إرشادي محلي</td>
+        <td>إضافة مفتاح API لخدمة ذكاء اصطناعي خارجية حية في الخادم الخلفي.</td>
+      </tr>
+      <tr>
+        <td>المسابقات المباشرة والدردشة الآمنة</td>
+        <td>واجهة وضوابط عمر 12+ جاهزة</td>
+        <td>تفعيل خادم WebSockets حقيقي للتزامن اللحظي ومراجعة المحتوى الآلية.</td>
+      </tr>
+      <tr>
+        <td>حسابات المعلمين ولوحة تحكم المالكة</td>
+        <td>واجهة وصلاحيات مبدئية</td>
+        <td>تأمين المسارات عبر الخادم وتفعيل المصادقة الثنائية وسجل التدقيق <code>audit_logs</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>5. مصفوفة الصلاحيات والأمان</h2>
+  <ul>
+    <li><strong>الطالب:</strong> تصفح المكتبة، تنفيذ المختبرات والاختبارات، المشاركة في المسابقات والمجتمع، استخدام الدردشة الآمنة (12 سنة فأكثر)، وتعديل اسم المدرسة في ملفه الشخصي دون كشف العمر أو البريد أو الموقع الجغرافي.</li>
+    <li><strong>المعلم:</strong> إنشاء مجموعات تعليمية، دعوة الطلاب، إرسال واجبات واختبارات، ومتابعة تقارير طلاب مجموعته فقط دون صلاحيات إدارة المنصة.</li>
+    <li><strong>المالكة (مدير النظام الكامل):</strong> إدارة إعدادات الموقع، المستخدمين، المحتوى، المسابقات، المجتمع، الإحصائيات، إعدادات الأمان، وتعديل صفحة «مؤسسة ومطورة موقع NOKHBA».</li>
+  </ul>
+
+  <h2>6. الخدمات الخارجية ومتغيرات البيئة ونقل البيانات</h2>
+  <div class="callout">
+    <strong>تنبيه أمني:</strong> تم حذف أي كلمات مرور أو مفاتيح سرية من الكود والتقرير. عند نقل المشروع، تُضبط الأسرار داخل إعدادات الاستضافة (Environment Variables) فقط:
+    <code>VITE_AI_API_ENDPOINT</code>، <code>VITE_AI_API_KEY</code>، <code>VITE_REALTIME_WS_URL</code>، <code>VITE_SUPABASE_URL</code>، <code>VITE_SUPABASE_ANON_KEY</code>، <code>JWT_SECRET_PLACEHOLDER</code>، و<code>DATABASE_URL_PLACEHOLDER</code>.
+  </div>
+  <p><strong>مجانية المنصة والنطاق:</strong> جميع الخدمات التعليمية الأساسية مجانية للطلاب دون اشتراكات مدفوعة؛ أما شراء نطاق مخصص (Custom Domain) أو استهلاك واجهات الذكاء الاصطناعي السحابية وتخزين الكتب فيخضع لتكاليف مزود الاستضافة الخارجي حسب الاستخدام.</p>
+</body>
+</html>

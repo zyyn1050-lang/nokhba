@@ -1,0 +1,213 @@
+import React, { useState, useEffect } from 'react';
+import RobotAssistant from './components/RobotAssistant';
+import AuthModal from './components/AuthModal';
+import LibrarySection from './components/LibrarySection';
+import InteractiveLabsSection from './components/InteractiveLabsSection';
+import AiAssistantSection from './components/AiAssistantSection';
+import WeeklyQuizSection from './components/WeeklyQuizSection';
+import LiveCompetitionsSection from './components/LiveCompetitionsSection';
+import CommunitySafeChatSection from './components/CommunitySafeChatSection';
+import TeacherStudyRoomsSection from './components/TeacherStudyRoomsSection';
+import ProfileReportsSection from './components/ProfileReportsSection';
+import OwnerAndFounderSection from './components/OwnerAndFounderSection';
+import { checkBackendHealth } from './services/apiClient';
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('home');
+  const [showAuth, setShowAuth] = useState(false);
+  const [user, setUser] = useState({
+    firstName: 'زائر',
+    lastName: 'نُخبة',
+    displayName: 'طالب نُخبة',
+    grade: 'الصف التاسع الأساسي',
+    schoolName: 'مدارس النخبة النموذجية - صنعاء',
+    age: 15,
+    role: 'student',
+    points: 180,
+    preferences: {
+      difficultSubject: 'الرياضيات',
+      learningStyle: 'الأمثلة والخطوات',
+      targetGrade: 'امتياز (95%+)'
+    }
+  });
+  const [quizHistory, setQuizHistory] = useState([]);
+  const [dailyAnswered, setDailyAnswered] = useState(false);
+  const [backendStatus, setBackendStatus] = useState(false);
+  const [siteConfig, setSiteConfig] = useState({
+    tagline: 'تعلّم اليوم، وتفوّق غداً',
+    founderName: 'مؤسسة ومطورة منصة NOKHBA',
+    founderBio:
+      'تأسست منصة NOKHBA | نُخبة برؤية تعليمية تهدف إلى تمكين طلاب المنهج اليمني من الأول الابتدائي وحتى الثالث الثانوي بأدوات رقمية مجانية وتفاعلية.'
+  });
+
+  useEffect(() => {
+    checkBackendHealth().then((res) => setBackendStatus(res.connected));
+  }, []);
+
+  const awardPoints = (pts) => {
+    setUser((prev) => ({ ...prev, points: (prev.points || 0) + pts }));
+  };
+
+  const navItems = [
+    { id: 'home', label: 'الرئيسية' },
+    { id: 'library', label: 'المكتبة التعليمية' },
+    { id: 'labs', label: 'الأنشطة والمختبرات' },
+    { id: 'ai', label: 'المساعد الذكي' },
+    { id: 'quizzes', label: 'الاختبارات' },
+    { id: 'competitions', label: 'المسابقات المباشرة' },
+    { id: 'community', label: 'المجتمع والدردشة' },
+    { id: 'rooms', label: 'غرف الدراسة والمعلمون' },
+    { id: 'profile', label: 'ملفي والتقارير' },
+    { id: 'owner', label: 'المؤسسة ولوحة المالكة' }
+  ];
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="brand-group" onClick={() => setActiveTab('home')}>
+          <img src="/assets/nokhba-logo.svg" alt="NOKHBA" style={{ height: '42px' }} />
+          <div>
+            <div className="brand-tagline">{siteConfig.tagline}</div>
+          </div>
+        </div>
+
+        <nav className="nav-scroll" aria-label="التنقل الرئيسي">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-btn ${activeTab === item.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="user-actions">
+          <span className="badge">{user.points} نقطة</span>
+          <button type="button" className="btn-primary" onClick={() => setShowAuth(true)}>
+            الحساب والتسجيل
+          </button>
+        </div>
+      </header>
+
+      <main className="main-content">
+        {activeTab === 'home' && (
+          <div style={{ display: 'grid', gap: '20px' }}>
+            <div className="card" style={{ background: 'linear-gradient(135deg, #FFFFFF 0%, #F3E8FF 100%)' }}>
+              <span className="badge">منصة المنهج اليمني الذكية • مجانية للطلاب</span>
+              <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '10px 0 6px' }}>
+                أهلاً بك، {user.displayName} 👋
+              </h1>
+              <p style={{ fontSize: '14px', color: '#4B5563', marginBottom: '14px' }}>
+                {user.grade} • <strong>{user.schoolName}</strong>
+              </p>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button type="button" className="btn-primary" onClick={() => setActiveTab('library')}>
+                  استكشف المكتبة الرقمية
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('ai')}>
+                  اسأل NOKHBA AI
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('competitions')}>
+                  المسابقات المباشرة
+                </button>
+              </div>
+            </div>
+
+            <RobotAssistant
+              message="مرحباً! أنا روبوت نُخبة الذكي. يمكنك بدء تحدي اليوم لكسب 20 نقطة، أو فتح كتب المنهج اليمني التفاعلية."
+              onAskAi={() => setActiveTab('ai')}
+            />
+
+            <div className="grid-3">
+              <div className="card">
+                <span className="badge">تحدي اليوم</span>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>سؤال سريع في العلوم</h3>
+                <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
+                  ما العضية المسؤولة عن إنتاج الطاقة في الخلية الحية؟
+                </p>
+                {!dailyAnswered ? (
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => { setDailyAnswered(true); awardPoints(20); }}
+                    >
+                      الميتوكوندريا
+                    </button>
+                    <button type="button" className="btn-secondary" onClick={() => setDailyAnswered(true)}>
+                      الريبوسومات
+                    </button>
+                  </div>
+                ) : (
+                  <div className="status-banner">الإجابة الصحيحة هي الميتوكوندريا (+20 نقطة).</div>
+                )}
+              </div>
+
+              <div className="card">
+                <span className="badge">خطة الدراسة الشخصية</span>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>تركيزك الحالي</h3>
+                <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
+                  المادة: {user.preferences?.difficultSubject || 'الرياضيات'} • الأسلوب: {user.preferences?.learningStyle}
+                </p>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('profile')}>
+                  عرض الخطة والتقارير
+                </button>
+              </div>
+
+              <div className="card">
+                <span className="badge badge-dark">حالة الربط التقني</span>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>الخادم والخدمات</h3>
+                <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
+                  الخادم المحلي: {backendStatus ? 'متصل (Port 4000)' : 'وضع الواجهة المستقلة'}
+                </p>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('owner')}>
+                  إعدادات الإدارة والمؤسسة
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'library' && <LibrarySection onAwardPoints={awardPoints} />}
+        {activeTab === 'labs' && <InteractiveLabsSection onAwardPoints={awardPoints} />}
+        {activeTab === 'ai' && <AiAssistantSection user={user} />}
+        {activeTab === 'quizzes' && (
+          <WeeklyQuizSection
+            onAwardPoints={awardPoints}
+            onSaveQuizResult={(res) => setQuizHistory((prev) => [res, ...prev])}
+          />
+        )}
+        {activeTab === 'competitions' && <LiveCompetitionsSection onAwardPoints={awardPoints} />}
+        {activeTab === 'community' && <CommunitySafeChatSection user={user} />}
+        {activeTab === 'rooms' && <TeacherStudyRoomsSection user={user} />}
+        {activeTab === 'profile' && (
+          <ProfileReportsSection
+            user={user}
+            quizHistory={quizHistory}
+            onUpdateSchool={(newSc) => setUser((prev) => ({ ...prev, schoolName: newSc }))}
+          />
+        )}
+        {activeTab === 'owner' && (
+          <OwnerAndFounderSection
+            siteConfig={siteConfig}
+            onUpdateSiteConfig={(cfg) => setSiteConfig((prev) => ({ ...prev, ...cfg }))}
+          />
+        )}
+      </main>
+
+      <footer className="footer">
+        NOKHBA | نُخبة — {siteConfig.tagline} • منصة تعليمية مخصصة لطلاب المنهج اليمني
+      </footer>
+
+      {showAuth && (
+        <AuthModal
+          onClose={() => setShowAuth(false)}
+          onLoginSuccess={(u) => setUser(u)}
+        />
+      )}
+    </div>
+  );
+}
