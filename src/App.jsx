@@ -11,25 +11,30 @@ import TeacherStudyRoomsSection from './components/TeacherStudyRoomsSection';
 import ProfileReportsSection from './components/ProfileReportsSection';
 import OwnerAndFounderSection from './components/OwnerAndFounderSection';
 import { checkBackendHealth } from './services/apiClient';
+import { supabase, isSupabaseConfigured } from './services/supabaseClient';
+import { loadUserFromSession, signOutAccount } from './services/authService';
+
+const GUEST_USER = {
+  firstName: 'زائر',
+  lastName: 'نُخبة',
+  displayName: 'طالب نُخبة',
+  grade: 'الصف التاسع الأساسي',
+  schoolName: 'غير محددة (سجّل دخولك لتحديدها)',
+  role: 'guest',
+  points: 0,
+  preferences: {
+    difficultSubject: 'الرياضيات',
+    learningStyle: 'الأمثلة والخطوات',
+    targetGrade: 'امتياز (95%+)'
+  }
+};
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [showAuth, setShowAuth] = useState(false);
-  const [user, setUser] = useState({
-    firstName: 'زائر',
-    lastName: 'نُخبة',
-    displayName: 'طالب نُخبة',
-    grade: 'الصف التاسع الأساسي',
-    schoolName: 'مدارس النخبة النموذجية - صنعاء',
-    age: 15,
-    role: 'student',
-    points: 180,
-    preferences: {
-      difficultSubject: 'الرياضيات',
-      learningStyle: 'الأمثلة والخطوات',
-      targetGrade: 'امتياز (95%+)'
-    }
-  });
+  const [user, setUser] = useState(GUEST_USER);
+  const [authMode, setAuthMode] = useState('register');
+  const isSignedIn = Boolean(user.id);
   const [quizHistory, setQuizHistory] = useState([]);
   const [dailyAnswered, setDailyAnswered] = useState(false);
   const [backendStatus, setBackendStatus] = useState(false);
@@ -43,6 +48,34 @@ export default function App() {
   useEffect(() => {
     checkBackendHealth().then((res) => setBackendStatus(res.connected));
   }, []);
+
+  // استعادة الجلسة ومراقبة تسجيل الدخول والخروج واستعادة كلمة المرور
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined;
+    supabase.auth.getSession().then(({ data }) => {
+      loadUserFromSession(data.session).then((u) => { if (u) setUser(u); });
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      // ملاحظة: لا نستدعي Supabase مباشرة داخل المراقب لتفادي التعليق؛ نؤجله
+      setTimeout(async () => {
+        if (event === 'SIGNED_OUT') {
+          setUser(GUEST_USER);
+        } else if (event === 'PASSWORD_RECOVERY') {
+          setAuthMode('newpass');
+          setShowAuth(true);
+        } else if (session) {
+          const u = await loadUserFromSession(session);
+          if (u) setUser(u);
+        }
+      }, 0);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const openAuth = (mode = 'register') => {
+    setAuthMode(mode);
+    setShowAuth(true);
+  };
 
   const awardPoints = (pts) => {
     setUser((prev) => ({ ...prev, points: (prev.points || 0) + pts }));
@@ -86,9 +119,18 @@ export default function App() {
 
         <div className="user-actions">
           <span className="badge">{user.points} نقطة</span>
-          <button type="button" className="btn-primary" onClick={() => setShowAuth(true)}>
-            الحساب والتسجيل
-          </button>
+          {isSignedIn ? (
+            <>
+              <span className="badge">{user.displayName}</span>
+              <button type="button" className="btn-secondary" onClick={signOutAccount}>
+                تسجيل الخروج
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn-primary" onClick={() => openAuth('register')}>
+              الحساب والتسجيل
+            </button>
+          )}
         </div>
       </header>
 
@@ -162,6 +204,8 @@ export default function App() {
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>الخادم والخدمات</h3>
                 <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
                   الخادم المحلي: {backendStatus ? 'متصل (Port 4000)' : 'وضع الواجهة المستقلة'}
+                  <br />
+                  الحسابات وقاعدة البيانات: {isSupabaseConfigured ? 'مهيّأة (Supabase)' : 'غير مهيّأة'}
                 </p>
                 <button type="button" className="btn-secondary" onClick={() => setActiveTab('owner')}>
                   إعدادات الإدارة والمؤسسة
@@ -204,8 +248,9 @@ export default function App() {
 
       {showAuth && (
         <AuthModal
+          key={authMode}
+          initialMode={authMode}
           onClose={() => setShowAuth(false)}
-          onLoginSuccess={(u) => setUser(u)}
         />
       )}
     </div>

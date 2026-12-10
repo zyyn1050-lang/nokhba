@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { STAGES, YEMEN_SCHOOLS } from '../data/curriculum';
+import { registerAccount, loginAccount, requestPasswordReset, setNewPassword } from '../services/authService';
 
-export default function AuthModal({ onClose, onLoginSuccess }) {
-  const [mode, setMode] = useState('register'); // register | login | forgot
+export default function AuthModal({ onClose, initialMode = 'register' }) {
+  const [mode, setMode] = useState(initialMode); // register | login | forgot | newpass
+  const [busy, setBusy] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -21,45 +23,38 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
 
   const allGrades = STAGES.flatMap((s) => s.grades);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (mode === 'login') {
-      setNotice('تسجيل الدخول الحقيقي غير مفعّل بعد. هذه نسخة معاينة ولا توجد قاعدة مستخدمين أو خدمة مصادقة مرتبطة.');
+    if (busy) return;
+    setNotice('');
+    if ((mode === 'register' || mode === 'newpass') && password.length < 8) {
+      setNotice('يرجى اختيار كلمة مرور من 8 أحرف على الأقل.');
       return;
     }
-    if (mode === 'forgot') {
-      setNotice('استعادة كلمة المرور غير متاحة حالياً؛ لم يتم ربط خدمة بريد أو مصادقة حقيقية.');
-      return;
-    }
-    if (password.length < 8) {
-      setNotice('يرجى اختيار كلمة مرور من 8 أحرف على الأقل. لن تُحفظ كلمة المرور في هذه النسخة التجريبية.');
-      return;
-    }
-    const age = new Date().getFullYear() - Number(birthYear || 2012);
-    const userObj = {
-      firstName: firstName.trim() || 'طالب',
-      lastName: lastName.trim() || 'نُخبة',
-      displayName: `${firstName.trim() || 'طالب'} ${lastName.trim() || 'نُخبة'}`.trim(),
-      email: email.trim() || 'student@nokhba.local',
-      age,
-      country,
-      grade,
-      schoolName: schoolName.trim() || 'مدرسة غير محددة',
-      role: 'student',
-      points: 180,
-      level: 'مجتهد',
-      verifiedEmail: true,
-      preferences: {
-        difficultSubject,
-        favoriteSubject,
-        learningStyle,
-        currentLevel,
-        targetGrade
+    setBusy(true);
+    let result;
+    try {
+      if (mode === 'login') {
+        result = await loginAccount(email, password);
+      } else if (mode === 'forgot') {
+        result = await requestPasswordReset(email);
+      } else if (mode === 'newpass') {
+        result = await setNewPassword(password);
+      } else {
+        result = await registerAccount({
+          firstName, lastName, email, password, birthYear, country, grade, schoolName,
+          difficultSubject, favoriteSubject, learningStyle, currentLevel, targetGrade
+        });
       }
-    };
-    setNotice('تم إنشاء جلسة معاينة مؤقتة فقط. لم يتم إنشاء حساب دائم أو حفظ كلمة المرور؛ يلزم ربط المصادقة وقاعدة البيانات قبل الإطلاق.');
-    onLoginSuccess(userObj);
-    setTimeout(onClose, 1800);
+    } catch {
+      result = { ok: false, message: 'حدث خطأ غير متوقع. حاول مرة أخرى.' };
+    }
+    setBusy(false);
+    setNotice(result.message);
+    // عند نجاح الدخول أو التسجيل بجلسة، يحدّث App بيانات المستخدم تلقائياً عبر مراقب الجلسة
+    if (result.ok && !result.needsConfirmation && (mode === 'login' || mode === 'register' || mode === 'newpass')) {
+      setTimeout(onClose, 1500);
+    }
   };
 
   return (
@@ -81,11 +76,12 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
             {mode === 'register' && 'إنشاء حساب مجاني في NOKHBA'}
             {mode === 'login' && 'تسجيل الدخول إلى NOKHBA'}
             {mode === 'forgot' && 'استعادة كلمة المرور'}
+            {mode === 'newpass' && 'تعيين كلمة مرور جديدة'}
           </h2>
           <button type="button" className="btn-secondary" onClick={onClose}>إغلاق</button>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        {mode !== 'newpass' && (<div style={{ display: 'flex', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
           <button type="button" className={mode === 'register' ? 'btn-primary' : 'btn-secondary'} onClick={() => setMode('register')}>
             حساب جديد
           </button>
@@ -95,7 +91,7 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
           <button type="button" className={mode === 'forgot' ? 'btn-primary' : 'btn-secondary'} onClick={() => setMode('forgot')}>
             نسيت كلمة المرور
           </button>
-        </div>
+        </div>)}
 
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '12px' }}>
           {mode === 'register' && (
@@ -176,22 +172,24 @@ export default function AuthModal({ onClose, onLoginSuccess }) {
             </>
           )}
 
+          {mode !== 'newpass' && (
           <div>
             <label style={{ fontSize: '13px', fontWeight: 700 }}>البريد الإلكتروني *</label>
             <input className="input-field" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
           </div>
+          )}
 
           {mode !== 'forgot' && (
             <div>
               <label style={{ fontSize: '13px', fontWeight: 700 }}>كلمة المرور *</label>
-              <input className="input-field" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+              <input className="input-field" type="password" required minLength={mode === 'login' ? undefined : 8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
             </div>
           )}
 
           {notice && <div className="status-banner">{notice}</div>}
 
-          <button type="submit" className="btn-primary">
-            {mode === 'register' ? 'إتمام التسجيل المجاني' : mode === 'login' ? 'دخول' : 'إرسال رابط الاستعادة'}
+          <button type="submit" className="btn-primary" disabled={busy}>
+            {busy ? 'جارٍ التنفيذ...' : mode === 'register' ? 'إتمام التسجيل المجاني' : mode === 'login' ? 'دخول' : mode === 'newpass' ? 'حفظ كلمة المرور' : 'إرسال رابط الاستعادة'}
           </button>
         </form>
       </div>
