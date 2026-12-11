@@ -21,12 +21,9 @@ export default function AiAssistantSection({ user }) {
     const backendResp = await askAiBackend(q, selectedSubject);
     const fallbackReply = backendResp?.configured
       ? backendResp.reply
-      : `[وضع المعاينة المحلية — يلزم ربط مفتاح API خارجي للذكاء الاصطناعي الحي]
-المادة: ${selectedSubject} | الأسلوب: ${mode}
-بخصوص سؤالك "${q}":
-1. نحدد المعطيات الأساسية من درس المنهج اليمني (${user?.grade || 'الصف الدراسي'}).
-2. نشرح الفكرة خطوة بخطوة ونساعدك في فهم طريقة الحل بدلاً من الاكتفاء بالإجابة النهائية.
-ملاحظة: إذا كانت المعلومة خارج النصوص المرجعية المحملة حالياً، سيوضح النظام ذلك بدقة.`;
+      : `المساعد الذكي غير متصل حالياً بمزود إجابات. لم أُنشئ إجابة تخمينية لسؤالك.
+المادة: ${selectedSubject} | نوع المساعدة: ${mode}
+حالة الخدمة: ${backendResp?.message || 'يلزم تجهيز الخادم وربط مزود الذكاء الاصطناعي قبل تفعيل الإجابات.'}`;
     setMessages((prev) => [...prev, { sender: 'user', text: q }, { sender: 'bot', text: fallbackReply }]);
   };
 
