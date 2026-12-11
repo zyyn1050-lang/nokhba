@@ -31,7 +31,7 @@ export default function ProfileReportsSection({ user, onUpdateSchool, quizHistor
           الصف الدراسي: <strong>{user?.grade || 'الصف التاسع الأساسي'}</strong>
         </p>
         <p style={{ fontSize: '14px', color: '#6D28D9', marginTop: '4px' }}>
-          المدرسة: <strong>{user?.schoolName || 'مدارس النخبة النموذجية - صنعاء'}</strong>
+          المدرسة: <strong>{user?.schoolName || 'غير محددة'}</strong>
         </p>
 
         {editingSchool ? (
