@@ -7,7 +7,7 @@ export default function ProfileReportsSection({ user, onUpdateSchool, quizHistor
   const [schoolNotice, setSchoolNotice] = useState('');
   const [savingSchool, setSavingSchool] = useState(false);
 
-  const points = user?.points || 0;
+  const points = 0;
   const currentLevel = [...LEVELS_CONFIG].reverse().find((l) => points >= l.minPoints)?.name || 'مبتدئ';
 
   const saveSchool = async () => {
@@ -51,10 +51,31 @@ export default function ProfileReportsSection({ user, onUpdateSchool, quizHistor
         </div>
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <span className="badge">نقاط هذه الجلسة: {points}</span>
+          <span className="badge">نظام النقاط: قيد التجهيز</span>
           <span className="badge">الاختبارات المحفوظة: {quizHistory?.length || 0}</span>
-          <span className="badge">الأوسمة المحفوظة: غير مفعّلة بعد</span>
+          <span className="badge">الأوسمة: قيد التجهيز</span>
         </div>
+      </div>
+
+      <div className="card">
+        <h3 className="section-title">سجل الاختبارات المحفوظة</h3>
+        {!quizHistory?.length ? (
+          <p className="section-sub">لا توجد نتائج محفوظة في هذا الحساب حتى الآن.</p>
+        ) : (
+          <div style={{ display: 'grid', gap: '10px' }}>
+            {quizHistory.map((attempt) => (
+              <div key={attempt.id} className="status-banner">
+                <strong>النتيجة: {attempt.score} من {attempt.total}</strong>
+                <div style={{ fontSize: '12px', marginTop: '4px' }}>
+                  {attempt.date ? new Date(attempt.date).toLocaleString('ar') : 'تاريخ غير متاح'}
+                </div>
+                {attempt.weakTopics?.length > 0 && (
+                  <div style={{ marginTop: '6px' }}>موضوعات تحتاج مراجعة: {attempt.weakTopics.join('، ')}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="card">
