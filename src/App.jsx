@@ -12,7 +12,7 @@ import ProfileReportsSection from './components/ProfileReportsSection';
 import OwnerAndFounderSection from './components/OwnerAndFounderSection';
 import { checkBackendHealth } from './services/apiClient';
 import { supabase, isSupabaseConfigured } from './services/supabaseClient';
-import { loadUserFromSession, signOutAccount } from './services/authService';
+import { loadUserFromSession, signOutAccount, updateSchoolNameForCurrentUser } from './services/authService';
 
 const GUEST_USER = {
   firstName: 'زائر',
@@ -203,7 +203,7 @@ export default function App() {
                 <span className="badge badge-dark">حالة الربط التقني</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>الخادم والخدمات</h3>
                 <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
-                  الخادم المحلي: {backendStatus ? 'متصل (Port 4000)' : 'وضع الواجهة المستقلة'}
+                  واجهة API: {backendStatus ? 'متصلة' : 'غير مربوطة حالياً'}
                   <br />
                   الحسابات وقاعدة البيانات: {isSupabaseConfigured ? 'مهيّأة (Supabase)' : 'غير مهيّأة'}
                 </p>
@@ -231,7 +231,7 @@ export default function App() {
           <ProfileReportsSection
             user={user}
             quizHistory={quizHistory}
-            onUpdateSchool={(newSc) => setUser((prev) => ({ ...prev, schoolName: newSc }))}
+            onUpdateSchool={async (newSc) => { const result = await updateSchoolNameForCurrentUser(newSc); if (result.ok) setUser((prev) => ({ ...prev, schoolName: newSc })); return result; }}
           />
         )}
         {activeTab === 'owner' && (
