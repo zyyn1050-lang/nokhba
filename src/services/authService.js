@@ -88,7 +88,7 @@ export async function loadUserFromSession(session) {
     id: uid,
     firstName: p.first_name,
     lastName: p.last_name,
-    displayName: p.display_name || session.user.email,
+    displayName: p.display_name || [p.first_name, p.last_name].filter(Boolean).join(' ') || 'طالب نُخبة',
     email: session.user.email,
     age,
     country: p.country,
@@ -107,4 +107,17 @@ export async function loadUserFromSession(session) {
       targetGrade: pref?.target_grade
     }
   };
+}
+
+
+// تحديث اسم المدرسة للحساب الحالي فقط، وفق صلاحيات RLS وقيود أعمدة الملف الشخصي.
+export async function updateSchoolNameForCurrentUser(schoolName) {
+  if (!isSupabaseConfigured) return { ok: false, message: 'خدمة الحسابات غير مهيأة حالياً.' };
+  const value = String(schoolName || '').trim();
+  if (!value || value.length > 180) return { ok: false, message: 'يرجى إدخال اسم مدرسة صحيح (حتى 180 حرفاً).' };
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) return { ok: false, message: 'سجّل الدخول أولاً لتعديل بياناتك.' };
+  const { error } = await supabase.from('profiles').update({ school_name: value }).eq('id', user.id);
+  if (error) return { ok: false, message: 'تعذّر حفظ اسم المدرسة. حاول لاحقاً.' };
+  return { ok: true, message: 'تم حفظ اسم المدرسة في حسابك.' };
 }
