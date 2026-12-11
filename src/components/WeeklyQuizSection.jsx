@@ -4,14 +4,17 @@ import { WEEKLY_QUIZ_QUESTIONS } from '../data/curriculum';
 export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult }) {
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveNotice, setSaveNotice] = useState('');
 
   const selectAnswer = (qId, opt) => {
     if (submitted) return;
     setAnswers((prev) => ({ ...prev, [qId]: opt }));
   };
 
-  const handleSubmit = () => {
-    setSubmitted(true);
+  const handleSubmit = async () => {
+    if (submitted || saving) return;
+    setSaving(true);
     let score = 0;
     const weakTopics = [];
     WEEKLY_QUIZ_QUESTIONS.forEach((q) => {
@@ -22,14 +25,18 @@ export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult }) {
       }
     });
     if (onAwardPoints) onAwardPoints(score * 15, 'إكمال الاختبار الأسبوعي');
+    let saveResult = null;
     if (onSaveQuizResult) {
-      onSaveQuizResult({
+      saveResult = await onSaveQuizResult({
         score,
         total: WEEKLY_QUIZ_QUESTIONS.length,
         weakTopics,
-        date: new Date().toLocaleDateString('ar-YE')
+        date: new Date().toISOString()
       });
     }
+    setSaveNotice(saveResult?.message || 'تم تصحيح الاختبار.');
+    setSubmitted(true);
+    setSaving(false);
   };
 
   const scoreCount = WEEKLY_QUIZ_QUESTIONS.filter((q) => answers[q.id] === q.answer).length;
@@ -69,13 +76,14 @@ export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult }) {
         ))}
       </div>
 
+      {saveNotice && <div className="status-banner" style={{ marginTop: '12px' }} role="status">{saveNotice}</div>}
       <div style={{ marginTop: '16px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
         {!submitted ? (
-          <button type="button" className="btn-primary" onClick={handleSubmit}>تصحيح الاختبار وحفظ النتيجة</button>
+          <button type="button" className="btn-primary" disabled={saving} onClick={handleSubmit}>{saving ? 'جارٍ التصحيح والحفظ...' : 'تصحيح الاختبار وحفظ النتيجة'}</button>
         ) : (
           <>
             <span className="badge">النتيجة: {scoreCount} من {WEEKLY_QUIZ_QUESTIONS.length}</span>
-            <button type="button" className="btn-secondary" onClick={() => { setAnswers({}); setSubmitted(false); }}>
+            <button type="button" className="btn-secondary" onClick={() => { setAnswers({}); setSubmitted(false); setSaveNotice(''); }}>
               إعادة المحاولة
             </button>
           </>
