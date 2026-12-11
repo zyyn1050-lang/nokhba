@@ -24,18 +24,23 @@ export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult }) {
         weakTopics.push(`${q.subject}: ${q.lesson}`);
       }
     });
-    let saveResult = null;
-    if (onSaveQuizResult) {
-      saveResult = await onSaveQuizResult({
-        score,
-        total: WEEKLY_QUIZ_QUESTIONS.length,
-        weakTopics,
-        date: new Date().toISOString()
-      });
+    try {
+      let saveResult = null;
+      if (onSaveQuizResult) {
+        saveResult = await onSaveQuizResult({
+          score,
+          total: WEEKLY_QUIZ_QUESTIONS.length,
+          weakTopics,
+          date: new Date().toISOString()
+        });
+      }
+      setSaveNotice(saveResult?.message || 'تم تصحيح الاختبار.');
+    } catch {
+      setSaveNotice('تم تصحيح الاختبار، لكن تعذّر الاتصال لحفظ النتيجة. يمكنك المحاولة لاحقاً.');
+    } finally {
+      setSubmitted(true);
+      setSaving(false);
     }
-    setSaveNotice(saveResult?.message || 'تم تصحيح الاختبار.');
-    setSubmitted(true);
-    setSaving(false);
   };
 
   const scoreCount = WEEKLY_QUIZ_QUESTIONS.filter((q) => answers[q.id] === q.answer).length;
