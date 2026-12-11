@@ -131,7 +131,7 @@ export default function App() {
         </nav>
 
         <div className="user-actions">
-          <span className="badge">{user.points} نقطة مؤقتة</span>
+          <span className="badge">النقاط: قيد التجهيز</span>
           {isSignedIn ? (
             <>
               <span className="badge">{user.displayName}</span>
@@ -188,7 +188,7 @@ export default function App() {
                     <button
                       type="button"
                       className="btn-primary"
-                      onClick={() => { setDailyAnswered(true); setDailyCorrect(true); if (isSignedIn) awardPoints(20); }}
+                      onClick={() => { setDailyAnswered(true); setDailyCorrect(true); /* لا تُمنح نقاط قبل تفعيل نظام الحفظ الآمن. */ }}
                     >
                       الميتوكوندريا
                     </button>
@@ -197,7 +197,7 @@ export default function App() {
                     </button>
                   </div>
                 ) : (
-                  <div className="status-banner">{dailyCorrect ? `إجابة صحيحة! ${isSignedIn ? '(+20 نقطة مؤقتة لهذه الجلسة فقط)' : 'سجّل الدخول لمزايا الحساب.'}` : 'ليست صحيحة. الإجابة الصحيحة هي الميتوكوندريا.'}</div>
+                  <div className="status-banner">{dailyCorrect ? `إجابة صحيحة! نظام النقاط الدائم قيد التجهيز.` : 'ليست صحيحة. الإجابة الصحيحة هي الميتوكوندريا.'}</div>
                 )}
               </div>
 
@@ -228,12 +228,11 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'library' && <LibrarySection onAwardPoints={awardPoints} />}
-        {activeTab === 'labs' && <InteractiveLabsSection onAwardPoints={awardPoints} />}
+        {activeTab === 'library' && <LibrarySection />}
+        {activeTab === 'labs' && <InteractiveLabsSection />}
         {activeTab === 'ai' && <AiAssistantSection user={user} />}
         {activeTab === 'quizzes' && (
           <WeeklyQuizSection
-            onAwardPoints={isSignedIn ? awardPoints : undefined}
             onSaveQuizResult={async (res) => {
               if (!isSignedIn) return { ok: false, message: 'تم تصحيح الاختبار، لكن سجّل الدخول لحفظ النتيجة في حسابك.' };
               const saved = await saveQuizResult(res);
