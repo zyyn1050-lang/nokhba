@@ -52,7 +52,7 @@ export default function ProfileReportsSection({ user, onUpdateSchool, quizHistor
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <span className="badge">نقاط هذه الجلسة: {points}</span>
-          <span className="badge">اختبارات هذه الجلسة: {quizHistory?.length || 0}</span>
+          <span className="badge">الاختبارات المحفوظة: {quizHistory?.length || 0}</span>
           <span className="badge">الأوسمة المحفوظة: غير مفعّلة بعد</span>
         </div>
       </div>
