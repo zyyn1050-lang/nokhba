@@ -118,7 +118,7 @@ export default function App() {
         </nav>
 
         <div className="user-actions">
-          <span className="badge">{user.points} نقطة</span>
+          <span className="badge">{user.points} نقطة مؤقتة</span>
           {isSignedIn ? (
             <>
               <span className="badge">{user.displayName}</span>
@@ -184,7 +184,7 @@ export default function App() {
                     </button>
                   </div>
                 ) : (
-                  <div className="status-banner">{dailyCorrect ? `إجابة صحيحة! ${isSignedIn ? '(+20 نقطة)' : 'سجّل الدخول لحفظ نقاطك.'}` : 'ليست صحيحة. الإجابة الصحيحة هي الميتوكوندريا.'}</div>
+                  <div className="status-banner">{dailyCorrect ? `إجابة صحيحة! ${isSignedIn ? '(+20 نقطة مؤقتة لهذه الجلسة فقط)' : 'سجّل الدخول لمزايا الحساب.'}` : 'ليست صحيحة. الإجابة الصحيحة هي الميتوكوندريا.'}</div>
                 )}
               </div>
 
