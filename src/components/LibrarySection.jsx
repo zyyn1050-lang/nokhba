@@ -45,6 +45,7 @@ export default function LibrarySection({ books, onAwardPoints }) {
       <p className="section-sub">
         من الصف الأول الابتدائي إلى الصف الثالث الثانوي — قارئ إلكتروني تفاعلي مع حفظ الصفحة والإشارات والملاحظات.
       </p>
+      {(!books || books.length === 0) && <div className="status-banner">المعروض حالياً نماذج توضيحية لواجهة المكتبة، وليس كتباً مدرسية رسمية. ستُضاف المناهج والكتب المعتمدة بعد استلام مصادرها.</div>}
 
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '18px' }}>
         <button type="button" className={selectedStage === 'all' ? 'btn-primary' : 'btn-secondary'} onClick={() => setSelectedStage('all')}>
