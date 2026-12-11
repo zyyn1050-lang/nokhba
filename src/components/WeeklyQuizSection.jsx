@@ -24,7 +24,6 @@ export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult }) {
         weakTopics.push(`${q.subject}: ${q.lesson}`);
       }
     });
-    if (onAwardPoints) onAwardPoints(score * 15, 'إكمال الاختبار الأسبوعي');
     let saveResult = null;
     if (onSaveQuizResult) {
       saveResult = await onSaveQuizResult({
