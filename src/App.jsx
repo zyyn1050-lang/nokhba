@@ -37,6 +37,7 @@ export default function App() {
   const isSignedIn = Boolean(user.id);
   const [quizHistory, setQuizHistory] = useState([]);
   const [dailyAnswered, setDailyAnswered] = useState(false);
+  const [dailyCorrect, setDailyCorrect] = useState(false);
   const [backendStatus, setBackendStatus] = useState(false);
   const [siteConfig, setSiteConfig] = useState({
     tagline: 'تعلّم اليوم، وتفوّق غداً',
@@ -88,7 +89,6 @@ export default function App() {
     { id: 'ai', label: 'المساعد الذكي' },
     { id: 'quizzes', label: 'الاختبارات' },
     { id: 'competitions', label: 'المسابقات المباشرة' },
-    { id: 'community', label: 'المجتمع والدردشة' },
     { id: 'rooms', label: 'غرف الدراسة والمعلمون' },
     { id: 'profile', label: 'ملفي والتقارير' },
     { id: 'owner', label: 'المؤسسة ولوحة المالكة' }
@@ -175,16 +175,16 @@ export default function App() {
                     <button
                       type="button"
                       className="btn-primary"
-                      onClick={() => { setDailyAnswered(true); awardPoints(20); }}
+                      onClick={() => { setDailyAnswered(true); setDailyCorrect(true); if (isSignedIn) awardPoints(20); }}
                     >
                       الميتوكوندريا
                     </button>
-                    <button type="button" className="btn-secondary" onClick={() => setDailyAnswered(true)}>
+                    <button type="button" className="btn-secondary" onClick={() => { setDailyAnswered(true); setDailyCorrect(false); }}>
                       الريبوسومات
                     </button>
                   </div>
                 ) : (
-                  <div className="status-banner">الإجابة الصحيحة هي الميتوكوندريا (+20 نقطة).</div>
+                  <div className="status-banner">{dailyCorrect ? `إجابة صحيحة! ${isSignedIn ? '(+20 نقطة)' : 'سجّل الدخول لحفظ نقاطك.'}` : 'ليست صحيحة. الإجابة الصحيحة هي الميتوكوندريا.'}</div>
                 )}
               </div>
 
@@ -225,7 +225,7 @@ export default function App() {
           />
         )}
         {activeTab === 'competitions' && <LiveCompetitionsSection onAwardPoints={awardPoints} />}
-        {activeTab === 'community' && <CommunitySafeChatSection user={user} />}
+        {activeTab === 'community' && <div className="card"><h2>المجتمع والدردشة</h2><p>هذه الميزة متوقفة مؤقتاً حتى تكتمل أدوات الإشراف وحماية خصوصية الطلاب.</p></div>}
         {activeTab === 'rooms' && <TeacherStudyRoomsSection user={user} />}
         {activeTab === 'profile' && (
           <ProfileReportsSection
