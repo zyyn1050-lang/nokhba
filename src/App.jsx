@@ -13,6 +13,7 @@ import OwnerAndFounderSection from './components/OwnerAndFounderSection';
 import { checkBackendHealth } from './services/apiClient';
 import { supabase, isSupabaseConfigured } from './services/supabaseClient';
 import { loadUserFromSession, signOutAccount, updateSchoolNameForCurrentUser } from './services/authService';
+import { loadQuizResults, saveQuizResult } from './services/quizService';
 
 const GUEST_USER = {
   firstName: 'زائر',
@@ -72,6 +73,18 @@ export default function App() {
     });
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!user.id) {
+      setQuizHistory([]);
+      return () => { active = false; };
+    }
+    loadQuizResults().then((result) => {
+      if (active && result.ok) setQuizHistory(result.data);
+    });
+    return () => { active = false; };
+  }, [user.id]);
 
   const openAuth = (mode = 'register') => {
     setAuthMode(mode);
@@ -220,8 +233,13 @@ export default function App() {
         {activeTab === 'ai' && <AiAssistantSection user={user} />}
         {activeTab === 'quizzes' && (
           <WeeklyQuizSection
-            onAwardPoints={awardPoints}
-            onSaveQuizResult={(res) => setQuizHistory((prev) => [res, ...prev])}
+            onAwardPoints={isSignedIn ? awardPoints : undefined}
+            onSaveQuizResult={async (res) => {
+              if (!isSignedIn) return { ok: false, message: 'تم تصحيح الاختبار، لكن سجّل الدخول لحفظ النتيجة في حسابك.' };
+              const saved = await saveQuizResult(res);
+              if (saved.ok) setQuizHistory((prev) => [{ ...res, id: 'saved-' + Date.now() }, ...prev]);
+              return saved;
+            }}
           />
         )}
         {activeTab === 'competitions' && <LiveCompetitionsSection onAwardPoints={awardPoints} />}
