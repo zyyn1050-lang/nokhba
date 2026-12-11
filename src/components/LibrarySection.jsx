@@ -1,178 +1,279 @@
-import React, { useState } from 'react';
-import { STAGES, SAMPLE_BOOKS } from '../data/curriculum';
+import React, { useMemo, useState } from 'react';
 
-export default function LibrarySection({ books, onAwardPoints }) {
-  const [selectedStage, setSelectedStage] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeBook, setActiveBook] = useState(null);
-  const [pageIndex, setPageIndex] = useState(0);
-  const [zoom, setZoom] = useState(100);
-  const [bookmarks, setBookmarks] = useState([]);
-  const [notes, setNotes] = useState({});
-  const [noteInput, setNoteInput] = useState('');
+const RESOURCES = [
+  {
+    id: 'official-grade9-2025',
+    title: 'الكتب المدرسية المعتمدة للصف التاسع',
+    subject: 'جميع المواد',
+    kind: 'books',
+    year: '2025',
+    official: true,
+    description: 'رابط الإعلان الرسمي عن حزمة كتب الصف التاسع للعام الدراسي 2025 عبر قناة الكتب الدراسية اليمنية.',
+    url: 'https://t.me/yemeneducation2/41973?single',
+    source: 'قناة الكتب الدراسية اليمنية'
+  },
+  {
+    id: 'math-models-2025',
+    title: 'جميع نماذج الرياضيات للصف التاسع',
+    subject: 'الرياضيات',
+    kind: 'exams',
+    year: '2025',
+    description: 'نماذج مراجعة واختبارات منشورة للصف التاسع.',
+    url: 'https://t.me/yemeneducation2/40815',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'math-laws-2025',
+    title: 'ملخص قوانين وتعريفات الرياضيات',
+    subject: 'الرياضيات',
+    kind: 'summaries',
+    year: '2025',
+    description: 'ملخص للقوانين والتعريفات الرياضية.',
+    url: 'https://t.me/yemeneducation2/40816',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'math-complete-2025',
+    title: 'ملزمة الرياضيات ونماذج وزارية محلولة',
+    subject: 'الرياضيات',
+    kind: 'summaries',
+    year: '2025',
+    description: 'تتضمن تلخيص الدروس وحلول الوحدات وتدريبات وأسئلة لكل درس.',
+    url: 'https://t.me/yemeneducation2/40817',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'math-alt-summary-2025',
+    title: 'ملخص الطيار في الرياضيات',
+    subject: 'الرياضيات',
+    kind: 'summaries',
+    year: '2025',
+    description: 'ملخص إضافي للمراجعة، راجعي مطابقته للطبعة الدراسية قبل الاعتماد عليه.',
+    url: 'https://t.me/yemeneducation2/40821',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'arabic-bank-2024',
+    title: 'بنك أسئلة اللغة العربية',
+    subject: 'اللغة العربية',
+    kind: 'questions',
+    year: '2024',
+    description: 'بنك أسئلة منشور للصف التاسع للعام الدراسي 2023–2024.',
+    url: 'https://t.me/yemeneducation2/33855',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'science-test-2024',
+    title: 'اختبار تجريبي في العلوم بنظام الأتمتة',
+    subject: 'العلوم',
+    kind: 'exams',
+    year: '2024',
+    description: 'نموذج اختبار تجريبي منشور للصف التاسع.',
+    url: 'https://t.me/yemeneducation2/33857',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'quran-yaseen-2024',
+    title: 'ملخص القرآن الكريم: سورة يس',
+    subject: 'التربية الإسلامية',
+    kind: 'summaries',
+    year: '2024',
+    description: 'ملخص تفسير وتجويد منشور للصف التاسع.',
+    url: 'https://t.me/yemeneducation2/33858',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'quran-luqman-2024',
+    title: 'ملخص القرآن الكريم: سورة لقمان',
+    subject: 'التربية الإسلامية',
+    kind: 'summaries',
+    year: '2024',
+    description: 'ملخص مبسط لتفسير سورة لقمان.',
+    url: 'https://t.me/yemeneducation2/33871',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'quran-auto-2024',
+    title: 'نماذج اختبار القرآن الكريم مع الإجابات',
+    subject: 'التربية الإسلامية',
+    kind: 'exams',
+    year: '2024',
+    description: 'نموذج أتمتة منشور مع الإجابات.',
+    url: 'https://t.me/yemeneducation2/33872',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'islamic-part1-2025',
+    title: 'نماذج اختبار التربية الإسلامية: الجزء الأول',
+    subject: 'التربية الإسلامية',
+    kind: 'exams',
+    year: '2025',
+    description: 'نماذج مراجعة منشورة للصف التاسع.',
+    url: 'https://t.me/yemeneducation2/40563',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'islamic-part2-2025',
+    title: 'نماذج محلولة للتربية الإسلامية: الجزء الثاني',
+    subject: 'التربية الإسلامية',
+    kind: 'exams',
+    year: '2025',
+    description: 'نماذج محلولة منشورة للصف التاسع.',
+    url: 'https://t.me/yemeneducation2/40564',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'islamic-bank-2025',
+    title: 'بنك أسئلة التربية الإسلامية',
+    subject: 'التربية الإسلامية',
+    kind: 'questions',
+    year: '2025',
+    description: 'نماذج أسئلة محلولة للمراجعة.',
+    url: 'https://t.me/yemeneducation2/40565',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'english-summary1-2024',
+    title: 'ملخص اللغة الإنجليزية: الجزء الأول',
+    subject: 'اللغة الإنجليزية',
+    kind: 'summaries',
+    year: '2024',
+    description: 'ملخص مراجعة منشور للصف التاسع.',
+    url: 'https://t.me/yemeneducation2/36881',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'english-summary2-2024',
+    title: 'ملخص اللغة الإنجليزية: الجزء الثاني',
+    subject: 'اللغة الإنجليزية',
+    kind: 'summaries',
+    year: '2024',
+    description: 'استكمال ملخص مراجعة اللغة الإنجليزية.',
+    url: 'https://t.me/yemeneducation2/36882',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'english-models-2024',
+    title: '10 نماذج وزارية في اللغة الإنجليزية مع الحل',
+    subject: 'اللغة الإنجليزية',
+    kind: 'exams',
+    year: '2024',
+    description: 'نماذج مراجعة وزارية منشورة مع الحلول.',
+    url: 'https://t.me/yemeneducation2/36883',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'english-bank-2024',
+    title: 'بنك أسئلة اللغة الإنجليزية: 180 سؤالاً',
+    subject: 'اللغة الإنجليزية',
+    kind: 'questions',
+    year: '2024',
+    description: 'بنك أسئلة بنظام الأتمتة كما ورد في إعلان القناة.',
+    url: 'https://t.me/yemeneducation2/36884',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'science-review-2024',
+    title: 'ملخص العلوم وأسئلة وزارية',
+    subject: 'العلوم',
+    kind: 'summaries',
+    year: '2024',
+    description: 'ملخص مراجعة مع أسئلة وزارية منشور للصف التاسع.',
+    url: 'https://t.me/yemeneducation2/37088',
+    source: 'القناة التعليمية اليمنية'
+  },
+  {
+    id: 'science-bank-2024',
+    title: 'بنك أسئلة العلوم الوزارية',
+    subject: 'العلوم',
+    kind: 'questions',
+    year: '2024',
+    description: 'بنك أسئلة منشور لمراجعة مادة العلوم.',
+    url: 'https://t.me/yemeneducation2/37090',
+    source: 'القناة التعليمية اليمنية'
+  }
+];
 
-  const allBooks = books && books.length > 0 ? books : SAMPLE_BOOKS;
-  const filteredBooks = allBooks.filter((b) => {
-    const stageMatch = selectedStage === 'all' || b.stageId === selectedStage;
-    const q = searchQuery.trim().toLowerCase();
-    const queryMatch = !q || b.title.toLowerCase().includes(q) || b.grade.toLowerCase().includes(q) || b.subjectName.toLowerCase().includes(q);
-    return stageMatch && queryMatch;
+const FILTERS = [
+  { id: 'all', label: 'الكل' },
+  { id: 'books', label: 'الكتب' },
+  { id: 'summaries', label: 'الملازم والملخصات' },
+  { id: 'exams', label: 'الاختبارات' },
+  { id: 'questions', label: 'بنوك الأسئلة' }
+];
+
+export default function LibrarySection() {
+  const [filter, setFilter] = useState('all');
+  const [subject, setSubject] = useState('all');
+  const [query, setQuery] = useState('');
+
+  const subjects = useMemo(() => ['all', ...new Set(RESOURCES.map((item) => item.subject))], []);
+  const visibleResources = RESOURCES.filter((item) => {
+    const matchesKind = filter === 'all' || item.kind === filter;
+    const matchesSubject = subject === 'all' || item.subject === subject;
+    const text = `${item.title} ${item.subject} ${item.description}`.toLowerCase();
+    return matchesKind && matchesSubject && text.includes(query.trim().toLowerCase());
   });
 
-  const openBook = (book) => {
-    setActiveBook(book);
-    setPageIndex(0);
-    setZoom(100);
-    if (onAwardPoints) onAwardPoints(10, 'فتح كتاب في المكتبة الرقمية');
-  };
-
-  const toggleBookmark = () => {
-    if (!activeBook) return;
-    const key = `${activeBook.id}-p${pageIndex + 1}`;
-    setBookmarks((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
-  };
-
-  const saveNote = () => {
-    if (!activeBook || !noteInput.trim()) return;
-    const key = `${activeBook.id}-p${pageIndex + 1}`;
-    setNotes((prev) => ({ ...prev, [key]: noteInput.trim() }));
-    setNoteInput('');
-  };
-
   return (
-    <div>
-      <h2 className="section-title">المكتبة التعليمية للمنهج اليمني</h2>
+    <section>
+      <h2 className="section-title">مكتبة الصف التاسع الأساسي</h2>
       <p className="section-sub">
-        من الصف الأول الابتدائي إلى الصف الثالث الثانوي — قارئ إلكتروني تفاعلي مع حفظ الصفحة والإشارات والملاحظات.
+        الكتب والمراجعات والاختبارات والأسئلة التي عُثر على روابطها في القنوات التعليمية اليمنية.
       </p>
-      {(!books || books.length === 0) && <div className="status-banner">المعروض حالياً نماذج توضيحية لواجهة المكتبة، وليس كتباً مدرسية رسمية. ستُضاف المناهج والكتب المعتمدة بعد استلام مصادرها.</div>}
 
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '18px' }}>
-        <button type="button" className={selectedStage === 'all' ? 'btn-primary' : 'btn-secondary'} onClick={() => setSelectedStage('all')}>
-          جميع المراحل
-        </button>
-        {STAGES.map((st) => (
-          <button
-            key={st.id}
-            type="button"
-            className={selectedStage === st.id ? 'btn-primary' : 'btn-secondary'}
-            onClick={() => setSelectedStage(st.id)}
-          >
-            {st.name}
+      <div className="status-banner" style={{ marginBottom: '16px' }}>
+        الكتب المدرسية المعتمدة للعام 2025 متاحة عبر رابط المصدر الرسمي. بقية المواد روابط منشورات تعليمية، وبعضها من أعوام سابقة؛ تحققي من مطابقتها للمنهج الحالي قبل المذاكرة منها. لا نستضيف نسخاً من الملفات هنا، بل نفتح منشورات المصدر الأصلي.
+      </div>
+
+      <div className="card" style={{ marginBottom: '18px', border: '1px solid #D8C4F2' }}>
+        <span className="badge">المصدر الرسمي للكتب</span>
+        <h3 style={{ margin: '10px 0 6px', fontWeight: 800 }}>كتب الصف التاسع المعتمدة – 2025م</h3>
+        <p style={{ color: '#4B5563', fontSize: '13px', marginBottom: '12px' }}>
+          إعلان الإدارة العامة للتعليم الإلكتروني عن توفر المناهج الدراسية المعتمدة عبر قناة الكتب الدراسية اليمنية.
+        </p>
+        <a className="btn-primary" href="https://t.me/yemeneducation2/41973?single" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', textDecoration: 'none' }}>
+          فتح كتب الصف التاسع في تيليجرام
+        </a>
+      </div>
+
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+        {FILTERS.map((item) => (
+          <button key={item.id} type="button" className={filter === item.id ? 'btn-primary' : 'btn-secondary'} onClick={() => setFilter(item.id)}>
+            {item.label}
           </button>
         ))}
-        <input
-          className="input-field"
-          style={{ maxWidth: '280px' }}
-          placeholder="ابحث عن كتاب أو صف أو مادة..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
       </div>
 
-      {activeBook && (
-        <div className="card" style={{ marginBottom: '22px', border: '2px solid #6D28D9' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
-            <div>
-              <span className="badge">{activeBook.grade}</span>
-              <span className="badge badge-dark" style={{ marginRight: '6px' }}>{activeBook.subjectName}</span>
-              <h3 style={{ fontSize: '18px', fontWeight: 800, marginTop: '6px' }}>{activeBook.title}</h3>
-            </div>
-            <button type="button" className="btn-secondary" onClick={() => setActiveBook(null)}>إغلاق القارئ</button>
-          </div>
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '18px' }}>
+        <select className="input-field" value={subject} onChange={(event) => setSubject(event.target.value)} style={{ maxWidth: '240px' }}>
+          <option value="all">جميع المواد</option>
+          {subjects.filter((item) => item !== 'all').map((item) => <option key={item} value={item}>{item}</option>)}
+        </select>
+        <input className="input-field" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث عن كتاب أو ملزمة أو اختبار..." style={{ flex: '1', minWidth: '220px' }} />
+      </div>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <button type="button" className="btn-secondary" disabled={pageIndex <= 0} onClick={() => setPageIndex((p) => Math.max(0, p - 1))}>
-              الصفحة السابقة
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              disabled={pageIndex >= activeBook.pages.length - 1}
-              onClick={() => setPageIndex((p) => Math.min(activeBook.pages.length - 1, p + 1))}
-            >
-              الصفحة التالية
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setZoom((z) => Math.min(130, z + 10))}>تكبير +</button>
-            <button type="button" className="btn-secondary" onClick={() => setZoom((z) => Math.max(85, z - 10))}>تصغير -</button>
-            <button type="button" className="btn-primary" onClick={toggleBookmark}>
-              {bookmarks.includes(`${activeBook.id}-p${pageIndex + 1}`) ? 'إزالة الإشارة المرجعية' : 'حفظ إشارة مرجعية'}
-            </button>
-          </div>
-
-          {activeBook.chapters && activeBook.chapters.length > 0 && (
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-              {activeBook.chapters.map((ch, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="btn-secondary"
-                  style={{ fontSize: '12px' }}
-                  onClick={() => setPageIndex(Math.min(activeBook.pages.length - 1, Math.max(0, (ch.pageStart || 1) - 1)))}
-                >
-                  {ch.title}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div
-            style={{
-              background: '#F8F7FC',
-              borderRadius: '14px',
-              padding: '20px',
-              fontSize: `${Math.round((15 * zoom) / 100)}px`,
-              border: '1px solid #E5E7EB',
-              marginBottom: '14px'
-            }}
-          >
-            <div style={{ fontSize: '12px', color: '#6D28D9', fontWeight: 700, marginBottom: '6px' }}>
-              صفحة {pageIndex + 1} من {activeBook.pages.length} (التكبير: {zoom}%)
-            </div>
-            <p>{activeBook.pages[pageIndex]}</p>
-          </div>
-
-          <div className="grid-2">
-            <div>
-              <label style={{ fontSize: '13px', fontWeight: 700 }}>إضافة ملاحظة شخصية لهذه الصفحة:</label>
-              <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
-                <input className="input-field" value={noteInput} onChange={(e) => setNoteInput(e.target.value)} placeholder="اكتب ملاحظتك الدراسية..." />
-                <button type="button" className="btn-primary" onClick={saveNote}>حفظ</button>
+      <p style={{ color: '#6B7280', fontSize: '13px', marginBottom: '12px' }}>عدد الموارد المدرجة: {visibleResources.length}</p>
+      {visibleResources.length ? (
+        <div className="grid-3">
+          {visibleResources.map((item) => (
+            <article className="card" key={item.id} style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="badge">{item.subject}</span>
+                <span className="badge badge-dark">{item.year}</span>
               </div>
-              {notes[`${activeBook.id}-p${pageIndex + 1}`] && (
-                <div className="status-banner" style={{ marginTop: '8px' }}>
-                  ملاحظتك المحفوظة: {notes[`${activeBook.id}-p${pageIndex + 1}`]}
-                </div>
-              )}
-            </div>
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>الإشارات المرجعية المحفوظة ({bookmarks.length}):</div>
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {bookmarks.length === 0 ? (
-                  <span style={{ fontSize: '13px', color: '#4B5563' }}>لا توجد إشارات مرجعية بعد.</span>
-                ) : (
-                  bookmarks.map((bm) => <span key={bm} className="badge">{bm}</span>)
-                )}
-              </div>
-            </div>
-          </div>
+              <h3 style={{ fontSize: '15px', fontWeight: 800 }}>{item.title}</h3>
+              <p style={{ fontSize: '13px', color: '#4B5563', flex: 1 }}>{item.description}</p>
+              <small style={{ color: '#6B7280' }}>المصدر: {item.source}</small>
+              <a className="btn-secondary" href={item.url} target="_blank" rel="noopener noreferrer" style={{ textAlign: 'center', textDecoration: 'none' }}>
+                فتح المنشور والملف
+              </a>
+            </article>
+          ))}
         </div>
+      ) : (
+        <div className="status-banner">لا توجد نتائج تطابق البحث الحالي.</div>
       )}
-
-      <div className="grid-3">
-        {filteredBooks.map((book) => (
-          <div key={book.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div>
-              <span className="badge">{book.grade}</span>
-              <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0 6px' }}>{book.title}</h3>
-              <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '12px' }}>المادة: {book.subjectName}</p>
-            </div>
-            <button type="button" className="btn-primary" onClick={() => openBook(book)}>
-              فتح الكتاب في القارئ
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
+    </section>
   );
 }
