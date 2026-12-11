@@ -4,15 +4,19 @@ import { LEVELS_CONFIG } from '../data/curriculum';
 export default function ProfileReportsSection({ user, onUpdateSchool, quizHistory }) {
   const [editingSchool, setEditingSchool] = useState(false);
   const [schoolInput, setSchoolInput] = useState(user?.schoolName || '');
+  const [schoolNotice, setSchoolNotice] = useState('');
+  const [savingSchool, setSavingSchool] = useState(false);
 
-  const points = user?.points || 180;
+  const points = user?.points || 0;
   const currentLevel = [...LEVELS_CONFIG].reverse().find((l) => points >= l.minPoints)?.name || 'مبتدئ';
 
-  const saveSchool = () => {
-    if (schoolInput.trim() && onUpdateSchool) {
-      onUpdateSchool(schoolInput.trim());
-    }
-    setEditingSchool(false);
+  const saveSchool = async () => {
+    if (!schoolInput.trim() || !onUpdateSchool || savingSchool) return;
+    setSavingSchool(true);
+    const result = await onUpdateSchool(schoolInput.trim());
+    setSavingSchool(false);
+    setSchoolNotice(result?.message || 'تعذّر الحفظ.');
+    if (result?.ok) setEditingSchool(false);
   };
 
   return (
@@ -33,7 +37,7 @@ export default function ProfileReportsSection({ user, onUpdateSchool, quizHistor
         {editingSchool ? (
           <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
             <input className="input-field" value={schoolInput} onChange={(e) => setSchoolInput(e.target.value)} />
-            <button type="button" className="btn-primary" onClick={saveSchool}>حفظ</button>
+            <button type="button" className="btn-primary" disabled={savingSchool} onClick={saveSchool}>{savingSchool ? 'جارٍ الحفظ...' : 'حفظ'}</button>
           </div>
         ) : (
           <button type="button" className="btn-secondary" style={{ marginTop: '10px' }} onClick={() => setEditingSchool(true)}>
@@ -41,14 +45,15 @@ export default function ProfileReportsSection({ user, onUpdateSchool, quizHistor
           </button>
         )}
 
+        {schoolNotice && <div className="status-banner" style={{ marginTop: '10px' }}>{schoolNotice}</div>}
         <div className="status-banner" style={{ marginTop: '14px' }}>
           حماية الخصوصية: لا يظهر العمر أو البريد الإلكتروني أو الموقع الجغرافي في الملف العام للزوار.
         </div>
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <span className="badge">النقاط: {points}</span>
-          <span className="badge">الاختبارات المكتملة: {quizHistory?.length || 1}</span>
-          <span className="badge">أوسمة الإنجاز: مثابر الأسبوع</span>
+          <span className="badge">الاختبارات المكتملة: {quizHistory?.length || 0}</span>
+          <span className="badge">أوسمة الإنجاز: لا توجد أوسمة بعد</span>
         </div>
       </div>
 
