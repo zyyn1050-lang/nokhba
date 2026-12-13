@@ -36,7 +36,6 @@ export default function App() {
   const [authMode, setAuthMode] = useState('register');
   const isSignedIn = Boolean(user.id);
   const [quizHistory, setQuizHistory] = useState([]);
-  const [dailyAnswered, setDailyAnswered] = useState(false);
   const [backendStatus, setBackendStatus] = useState(false);
   const [siteConfig, setSiteConfig] = useState({
     tagline: 'تعلّم اليوم، وتفوّق غداً',
@@ -77,9 +76,9 @@ export default function App() {
     setShowAuth(true);
   };
 
-  const awardPoints = (pts) => {
-    setUser((prev) => ({ ...prev, points: (prev.points || 0) + pts }));
-  };
+  // Points are read from the trusted profile record. Client-only awards are disabled
+  // until a server-validated points ledger is implemented.
+  const awardPoints = () => {};
 
   const navItems = [
     { id: 'home', label: 'الرئيسية' },
@@ -159,33 +158,18 @@ export default function App() {
             </div>
 
             <RobotAssistant
-              message="مرحباً! أنا روبوت نُخبة الذكي. يمكنك بدء تحدي اليوم لكسب 20 نقطة، أو فتح كتب المنهج اليمني التفاعلية."
+              message="مرحباً! أنا روبوت نُخبة. يمكنك استكشاف كتب المنهج اليمني وموارد التعلم المتاحة."
               onAskAi={() => setActiveTab('ai')}
             />
 
             <div className="grid-3">
               <div className="card">
-                <span className="badge">تحدي اليوم</span>
-                <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>سؤال سريع في العلوم</h3>
-                <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
-                  ما العضية المسؤولة عن إنتاج الطاقة في الخلية الحية؟
+                <span className="badge">التحدي اليومي</span>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>قيد التجهيز</h3>
+                <p style={{ fontSize: '13px', color: '#4B5563' }}>
+                  سيظهر التحدي اليومي واحتساب النقاط بعد ربطهما بسجل موثوق في قاعدة البيانات.
+                  لن تُحتسب نقاط تجريبية من المتصفح.
                 </p>
-                {!dailyAnswered ? (
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={() => { setDailyAnswered(true); awardPoints(20); }}
-                    >
-                      الميتوكوندريا
-                    </button>
-                    <button type="button" className="btn-secondary" onClick={() => setDailyAnswered(true)}>
-                      الريبوسومات
-                    </button>
-                  </div>
-                ) : (
-                  <div className="status-banner">الإجابة الصحيحة هي الميتوكوندريا (+20 نقطة).</div>
-                )}
               </div>
 
               <div className="card">
