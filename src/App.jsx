@@ -36,7 +36,6 @@ export default function App() {
   const [authMode, setAuthMode] = useState('register');
   const isSignedIn = Boolean(user.id);
   const [quizHistory, setQuizHistory] = useState([]);
-  const [dailyAnswered, setDailyAnswered] = useState(false);
   const [backendStatus, setBackendStatus] = useState(false);
   const [appearance, setAppearance] = useState({ theme: null, navOrder: null, homeOrder: null });
   const [siteConfig, setSiteConfig] = useState({
@@ -87,9 +86,8 @@ export default function App() {
     setShowAuth(true);
   };
 
-  const awardPoints = (pts) => {
-    setUser((prev) => ({ ...prev, points: (prev.points || 0) + pts }));
-  };
+  // Client-side point awards are disabled until server-validated scoring is implemented.
+  const awardPoints = () => {};
 
   const navItems = [
     { id: 'home', label: 'الرئيسية' },
@@ -183,27 +181,11 @@ export default function App() {
 
             <div className="grid-3" style={{ order: Math.min(...['daily','plan','status'].map(id => homeOrder.indexOf(id) < 0 ? 99 : homeOrder.indexOf(id))) }}>
               <div className="card" style={{ order: homeOrder.indexOf('daily') }}>
-                <span className="badge">تحدي اليوم</span>
-                <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>سؤال سريع في العلوم</h3>
-                <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
-                  ما العضية المسؤولة عن إنتاج الطاقة في الخلية الحية؟
+                <span className="badge">التحدي اليومي</span>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>قيد التجهيز</h3>
+                <p style={{ fontSize: '13px', color: '#4B5563' }}>
+                  سيُتاح التحدي بعد ربط الأسئلة والتحقق من الإجابات واحتساب النقاط عبر الخادم وقاعدة البيانات.
                 </p>
-                {!dailyAnswered ? (
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={() => { setDailyAnswered(true); awardPoints(20); }}
-                    >
-                      الميتوكوندريا
-                    </button>
-                    <button type="button" className="btn-secondary" onClick={() => setDailyAnswered(true)}>
-                      الريبوسومات
-                    </button>
-                  </div>
-                ) : (
-                  <div className="status-banner">الإجابة الصحيحة هي الميتوكوندريا (+20 نقطة).</div>
-                )}
               </div>
 
               <div className="card" style={{ order: homeOrder.indexOf('plan') }}>
