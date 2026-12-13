@@ -162,65 +162,67 @@ export default function App() {
               <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '10px 0 6px' }}>
                 أهلاً بك، {user.displayName} 👋
               </h1>
-              <p style={{ fontSize: '14px', color: '#4B5563', marginBottom: '14px' }}>
+              <p style={{ fontSize: '14px', color: 'var(--gray-text)', marginBottom: '14px' }}>
                 {user.grade} • <strong>{user.schoolName}</strong>
               </p>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button type="button" className="btn-primary" onClick={() => setActiveTab('library')}>
-                  استكشف المكتبة الرقمية
-                </button>
-                <button type="button" className="btn-secondary" onClick={() => setActiveTab('ai')}>
-                  اسأل NOKHBA AI
-                </button>
-                <button type="button" className="btn-secondary" onClick={() => setActiveTab('competitions')}>
-                  المسابقات المباشرة
-                </button>
+                <button type="button" className="btn-primary" onClick={() => setActiveTab('library')}>استكشف المكتبة الرقمية</button>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('ai')}>اسأل NOKHBA AI</button>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('competitions')}>المسابقات المباشرة</button>
               </div>
             </div>
-
             <div className="home-feature-grid">
               <div className="home-feature-robot" style={{ order: homeOrder.indexOf('robot') < 0 ? 0 : homeOrder.indexOf('robot') }}>
-                <RobotAssistant
-                  message="مرحباً! أنا روبوت نُخبة. يمكنك استكشاف كتب المنهج أو الانتقال إلى المساعد الذكي للحصول على المساعدة الدراسية."
-                  onAskAi={() => setActiveTab('ai')}
-                />
+                <RobotAssistant message="مرحباً! أنا روبوت نُخبة. يمكنك استكشاف كتب المنهج أو الانتقال إلى المساعد الذكي للحصول على المساعدة الدراسية." onAskAi={() => setActiveTab('ai')} />
               </div>
-
               <div className="card" style={{ order: homeOrder.indexOf('daily') < 0 ? 99 : homeOrder.indexOf('daily') }}>
                 <span className="badge">التحدي اليومي</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>قيد التجهيز</h3>
-                <p style={{ fontSize: '13px', color: 'var(--gray-text)' }}>
-                  سيُتاح التحدي بعد ربط الأسئلة والتحقق من الإجابات واحتساب النقاط عبر الخادم وقاعدة البيانات.
-                </p>
+                <p style={{ fontSize: '13px', color: 'var(--gray-text)' }}>سيُتاح التحدي بعد ربط الأسئلة والتحقق من الإجابات واحتساب النقاط عبر الخادم وقاعدة البيانات.</p>
               </div>
-
               <div className="card" style={{ order: homeOrder.indexOf('plan') < 0 ? 99 : homeOrder.indexOf('plan') }}>
                 <span className="badge">خطة الدراسة الشخصية</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>تركيزك الحالي</h3>
-                <p style={{ fontSize: '13px', color: 'var(--gray-text)', marginBottom: '10px' }}>
-                  المادة: {user.preferences?.difficultSubject || 'الرياضيات'} • الأسلوب: {user.preferences?.learningStyle}
-                </p>
-                <button type="button" className="btn-secondary" onClick={() => setActiveTab('profile')}>
-                  عرض الخطة والتقارير
-                </button>
+                <p style={{ fontSize: '13px', color: 'var(--gray-text)', marginBottom: '10px' }}>المادة: {user.preferences?.difficultSubject || 'الرياضيات'} • الأسلوب: {user.preferences?.learningStyle}</p>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('profile')}>عرض الخطة والتقارير</button>
               </div>
-
               <div className="card" style={{ order: homeOrder.indexOf('status') < 0 ? 99 : homeOrder.indexOf('status') }}>
                 <span className="badge badge-dark">حالة الربط التقني</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>الخادم والخدمات</h3>
                 <p style={{ fontSize: '13px', color: 'var(--gray-text)', marginBottom: '10px' }}>
-                  الخادم المحلي: {backendStatus ? 'متصل (Port 4000)' : 'وضع الواجهة المستقلة'}
-                  <br />
+                  الخادم المحلي: {backendStatus ? 'متصل (Port 4000)' : 'وضع الواجهة المستقلة'}<br />
                   الحسابات وقاعدة البيانات: {isSupabaseConfigured ? 'مهيّأة (Supabase)' : 'غير مهيّأة'}
                 </p>
-                <button type="button" className="btn-secondary" onClick={() => setActiveTab('owner')}>
-                  إعدادات الإدارة والمؤسسة
-                </button>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('owner')}>إعدادات الإدارة والمؤسسة</button>
               </div>
             </div>
           </div>
-        )}ab('owner')}>
-                  إعدادات الإدارة والمؤسسة
-                </button>
-              </div>
-            </div>
+        )}
+
+        {activeTab === 'library' && <LibrarySection onAwardPoints={awardPoints} />}
+        {activeTab === 'labs' && <InteractiveLabsSection onAwardPoints={awardPoints} />}
+        {activeTab === 'ai' && <AiAssistantSection user={user} />}
+        {activeTab === 'quizzes' && (
+          <WeeklyQuizSection onAwardPoints={awardPoints} onSaveQuizResult={(res) => setQuizHistory((prev) => [res, ...prev])} />
+        )}
+        {activeTab === 'competitions' && <LiveCompetitionsSection onAwardPoints={awardPoints} />}
+        {activeTab === 'community' && <CommunitySafeChatSection user={user} />}
+        {activeTab === 'rooms' && <TeacherStudyRoomsSection user={user} />}
+        {activeTab === 'profile' && (
+          <ProfileReportsSection user={user} quizHistory={quizHistory} onUpdateSchool={(newSc) => setUser((prev) => ({ ...prev, schoolName: newSc }))} />
+        )}
+        {activeTab === 'owner' && (
+          <OwnerAndFounderSection siteConfig={siteConfig} onUpdateSiteConfig={handleSiteConfigUpdate} onUpdateAppearance={handleAppearanceUpdate} />
+        )}
+      </main>
+
+      <footer className="footer">
+        NOKHBA | نُخبة — {siteConfig.tagline} • منصة تعليمية مخصصة لطلاب المنهج اليمني
+      </footer>
+
+      {showAuth && (
+        <AuthModal key={authMode} initialMode={authMode} onClose={() => setShowAuth(false)} />
+      )}
+    </div>
+  );
+}
