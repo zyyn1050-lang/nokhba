@@ -268,3 +268,19 @@ button, input, select, textarea {
 .order-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 10px; border:1px solid var(--border-light); border-radius:10px; background:var(--bg-card); }
 .order-row button { min-width:38px; padding:5px 10px; }
 .order-row button:disabled { opacity:.35; cursor:not-allowed; }
+
+
+/* Homepage cards remain independently reorderable at every breakpoint. */
+.home-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.home-feature-robot { grid-column: 1 / -1; }
+@media (max-width: 1024px) {
+  .home-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .home-feature-grid { grid-template-columns: 1fr; }
+  .home-feature-robot { grid-column: auto; }
+}
