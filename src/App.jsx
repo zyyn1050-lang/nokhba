@@ -101,7 +101,11 @@ export default function App() {
     { id: 'profile', label: 'ملفي والتقارير' },
     { id: 'owner', label: 'المؤسسة ولوحة المالكة' }
   ];
-  const orderedNavItems = appearance.navOrder?.length ? [...navItems].sort((a,b) => appearance.navOrder.indexOf(a.id) - appearance.navOrder.indexOf(b.id)) : navItems;
+  const orderedNavItems = appearance.navOrder?.length ? [...navItems].sort((a,b) => {
+    const ai = appearance.navOrder.indexOf(a.id);
+    const bi = appearance.navOrder.indexOf(b.id);
+    return (ai < 0 ? navItems.length : ai) - (bi < 0 ? navItems.length : bi);
+  }) : navItems;
   const themeVars = appearance.theme ? {
     '--purple-main': appearance.theme.primary, '--purple-dark': appearance.theme.primaryDark,
     '--purple-light': appearance.theme.soft, '--bg-primary': appearance.theme.background,
@@ -174,24 +178,26 @@ export default function App() {
               </div>
             </div>
 
-            <div style={{ order: homeOrder.indexOf('robot') }}><RobotAssistant
-              message="مرحباً! أنا روبوت نُخبة الذكي. يمكنك بدء تحدي اليوم لكسب 20 نقطة، أو فتح كتب المنهج اليمني التفاعلية."
-              onAskAi={() => setActiveTab('ai')}
-            /></div>
+            <div className="home-feature-grid">
+              <div className="home-feature-robot" style={{ order: homeOrder.indexOf('robot') < 0 ? 0 : homeOrder.indexOf('robot') }}>
+                <RobotAssistant
+                  message="مرحباً! أنا روبوت نُخبة. يمكنك استكشاف كتب المنهج أو الانتقال إلى المساعد الذكي للحصول على المساعدة الدراسية."
+                  onAskAi={() => setActiveTab('ai')}
+                />
+              </div>
 
-            <div className="grid-3" style={{ order: Math.min(...['daily','plan','status'].map(id => homeOrder.indexOf(id) < 0 ? 99 : homeOrder.indexOf(id))) }}>
-              <div className="card" style={{ order: homeOrder.indexOf('daily') }}>
+              <div className="card" style={{ order: homeOrder.indexOf('daily') < 0 ? 99 : homeOrder.indexOf('daily') }}>
                 <span className="badge">التحدي اليومي</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>قيد التجهيز</h3>
-                <p style={{ fontSize: '13px', color: '#4B5563' }}>
+                <p style={{ fontSize: '13px', color: 'var(--gray-text)' }}>
                   سيُتاح التحدي بعد ربط الأسئلة والتحقق من الإجابات واحتساب النقاط عبر الخادم وقاعدة البيانات.
                 </p>
               </div>
 
-              <div className="card" style={{ order: homeOrder.indexOf('plan') }}>
+              <div className="card" style={{ order: homeOrder.indexOf('plan') < 0 ? 99 : homeOrder.indexOf('plan') }}>
                 <span className="badge">خطة الدراسة الشخصية</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>تركيزك الحالي</h3>
-                <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
+                <p style={{ fontSize: '13px', color: 'var(--gray-text)', marginBottom: '10px' }}>
                   المادة: {user.preferences?.difficultSubject || 'الرياضيات'} • الأسلوب: {user.preferences?.learningStyle}
                 </p>
                 <button type="button" className="btn-secondary" onClick={() => setActiveTab('profile')}>
@@ -199,10 +205,10 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="card" style={{ order: homeOrder.indexOf('status') }}>
+              <div className="card" style={{ order: homeOrder.indexOf('status') < 0 ? 99 : homeOrder.indexOf('status') }}>
                 <span className="badge badge-dark">حالة الربط التقني</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>الخادم والخدمات</h3>
-                <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
+                <p style={{ fontSize: '13px', color: 'var(--gray-text)', marginBottom: '10px' }}>
                   الخادم المحلي: {backendStatus ? 'متصل (Port 4000)' : 'وضع الواجهة المستقلة'}
                   <br />
                   الحسابات وقاعدة البيانات: {isSupabaseConfigured ? 'مهيّأة (Supabase)' : 'غير مهيّأة'}
@@ -213,47 +219,8 @@ export default function App() {
               </div>
             </div>
           </div>
-        )}
-
-        {activeTab === 'library' && <LibrarySection onAwardPoints={awardPoints} />}
-        {activeTab === 'labs' && <InteractiveLabsSection onAwardPoints={awardPoints} />}
-        {activeTab === 'ai' && <AiAssistantSection user={user} />}
-        {activeTab === 'quizzes' && (
-          <WeeklyQuizSection
-            onAwardPoints={awardPoints}
-            onSaveQuizResult={(res) => setQuizHistory((prev) => [res, ...prev])}
-          />
-        )}
-        {activeTab === 'competitions' && <LiveCompetitionsSection onAwardPoints={awardPoints} />}
-        {activeTab === 'community' && <CommunitySafeChatSection user={user} />}
-        {activeTab === 'rooms' && <TeacherStudyRoomsSection user={user} />}
-        {activeTab === 'profile' && (
-          <ProfileReportsSection
-            user={user}
-            quizHistory={quizHistory}
-            onUpdateSchool={(newSc) => setUser((prev) => ({ ...prev, schoolName: newSc }))}
-          />
-        )}
-        {activeTab === 'owner' && (
-          <OwnerAndFounderSection
-            siteConfig={siteConfig}
-            onUpdateSiteConfig={handleSiteConfigUpdate}
-            onUpdateAppearance={handleAppearanceUpdate}
-          />
-        )}
-      </main>
-
-      <footer className="footer">
-        NOKHBA | نُخبة — {siteConfig.tagline} • منصة تعليمية مخصصة لطلاب المنهج اليمني
-      </footer>
-
-      {showAuth && (
-        <AuthModal
-          key={authMode}
-          initialMode={authMode}
-          onClose={() => setShowAuth(false)}
-        />
-      )}
-    </div>
-  );
-}
+        )}ab('owner')}>
+                  إعدادات الإدارة والمؤسسة
+                </button>
+              </div>
+            </div>
