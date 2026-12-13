@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import RobotAssistant from './components/RobotAssistant';
 import AuthModal from './components/AuthModal';
 import LibrarySection from './components/LibrarySection';
@@ -43,6 +43,9 @@ export default function App() {
     founderBio:
       'تأسست منصة NOKHBA | نُخبة برؤية تعليمية تهدف إلى تمكين طلاب المنهج اليمني من الأول الابتدائي وحتى الثالث الثانوي بأدوات رقمية مجانية وتفاعلية.'
   });
+  const handleSiteConfigUpdate = useCallback((cfg) => {
+    setSiteConfig((prev) => ({ ...prev, ...cfg }));
+  }, []);
 
   useEffect(() => {
     checkBackendHealth().then((res) => setBackendStatus(res.connected));
@@ -221,7 +224,7 @@ export default function App() {
         {activeTab === 'owner' && (
           <OwnerAndFounderSection
             siteConfig={siteConfig}
-            onUpdateSiteConfig={(cfg) => setSiteConfig((prev) => ({ ...prev, ...cfg }))}
+            onUpdateSiteConfig={handleSiteConfigUpdate}
           />
         )}
       </main>
