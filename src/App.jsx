@@ -153,7 +153,7 @@ export default function App() {
       <main className="main-content">
         {activeTab === 'home' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div className="card" style={{ background: 'linear-gradient(135deg, #FFFFFF 0%, #F3E8FF 100%)' }}>
+            <div className="card" style={{ background: 'linear-gradient(135deg, var(--bg-card) 0%, var(--bg-soft) 100%)' }}>
               <span className="badge">منصة المنهج اليمني الذكية • مجانية للطلاب</span>
               <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '10px 0 6px' }}>
                 أهلاً بك، {user.displayName} 👋
