@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import RobotAssistant from './components/RobotAssistant';
 import AuthModal from './components/AuthModal';
 import LibrarySection from './components/LibrarySection';
@@ -38,6 +38,7 @@ export default function App() {
   const [quizHistory, setQuizHistory] = useState([]);
   const [dailyAnswered, setDailyAnswered] = useState(false);
   const [backendStatus, setBackendStatus] = useState(false);
+  const [appearance, setAppearance] = useState({ theme: null, navOrder: null, homeOrder: null });
   const [siteConfig, setSiteConfig] = useState({
     tagline: 'تعلّم اليوم، وتفوّق غداً',
     founderName: 'مؤسسة ومطورة منصة NOKHBA',
@@ -47,7 +48,16 @@ export default function App() {
 
   useEffect(() => {
     checkBackendHealth().then((res) => setBackendStatus(res.connected));
+    if (isSupabaseConfigured) {
+      supabase.from('site_settings').select('tagline,founder_name,founder_bio,theme,nav_order,home_order').eq('id','main').maybeSingle().then(({data}) => {
+        if (!data) return;
+        setSiteConfig({tagline:data.tagline,founderName:data.founder_name,founderBio:data.founder_bio});
+        setAppearance({theme:data.theme,navOrder:data.nav_order,homeOrder:data.home_order});
+      });
+    }
   }, []);
+  const handleSiteConfigUpdate = useCallback((cfg) => setSiteConfig(prev => ({...prev,...cfg})), []);
+  const handleAppearanceUpdate = useCallback((value) => setAppearance(value), []);
 
   // استعادة الجلسة ومراقبة تسجيل الدخول والخروج واستعادة كلمة المرور
   useEffect(() => {
@@ -93,9 +103,17 @@ export default function App() {
     { id: 'profile', label: 'ملفي والتقارير' },
     { id: 'owner', label: 'المؤسسة ولوحة المالكة' }
   ];
+  const orderedNavItems = appearance.navOrder?.length ? [...navItems].sort((a,b) => appearance.navOrder.indexOf(a.id) - appearance.navOrder.indexOf(b.id)) : navItems;
+  const themeVars = appearance.theme ? {
+    '--purple-main': appearance.theme.primary, '--purple-dark': appearance.theme.primaryDark,
+    '--purple-light': appearance.theme.soft, '--bg-primary': appearance.theme.background,
+    '--bg-soft': appearance.theme.soft, '--bg-card': appearance.theme.card,
+    '--black-ink': appearance.theme.text, '--border-light': appearance.theme.border
+  } : {};
+  const homeOrder = appearance.homeOrder || ['robot','daily','plan','status'];
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={themeVars}>
       <header className="topbar">
         <div className="brand-group" onClick={() => setActiveTab('home')}>
           <img src="/assets/nokhba-logo.svg" alt="NOKHBA" style={{ height: '42px' }} />
@@ -105,7 +123,7 @@ export default function App() {
         </div>
 
         <nav className="nav-scroll" aria-label="التنقل الرئيسي">
-          {navItems.map((item) => (
+          {orderedNavItems.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -136,7 +154,7 @@ export default function App() {
 
       <main className="main-content">
         {activeTab === 'home' && (
-          <div style={{ display: 'grid', gap: '20px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div className="card" style={{ background: 'linear-gradient(135deg, #FFFFFF 0%, #F3E8FF 100%)' }}>
               <span className="badge">منصة المنهج اليمني الذكية • مجانية للطلاب</span>
               <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '10px 0 6px' }}>
@@ -158,13 +176,13 @@ export default function App() {
               </div>
             </div>
 
-            <RobotAssistant
+            <div style={{ order: homeOrder.indexOf('robot') }}><RobotAssistant
               message="مرحباً! أنا روبوت نُخبة الذكي. يمكنك بدء تحدي اليوم لكسب 20 نقطة، أو فتح كتب المنهج اليمني التفاعلية."
               onAskAi={() => setActiveTab('ai')}
-            />
+            /></div>
 
-            <div className="grid-3">
-              <div className="card">
+            <div className="grid-3" style={{ order: Math.min(...['daily','plan','status'].map(id => homeOrder.indexOf(id) < 0 ? 99 : homeOrder.indexOf(id))) }}>
+              <div className="card" style={{ order: homeOrder.indexOf('daily') }}>
                 <span className="badge">تحدي اليوم</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>سؤال سريع في العلوم</h3>
                 <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
@@ -188,7 +206,7 @@ export default function App() {
                 )}
               </div>
 
-              <div className="card">
+              <div className="card" style={{ order: homeOrder.indexOf('plan') }}>
                 <span className="badge">خطة الدراسة الشخصية</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>تركيزك الحالي</h3>
                 <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
@@ -199,7 +217,7 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="card">
+              <div className="card" style={{ order: homeOrder.indexOf('status') }}>
                 <span className="badge badge-dark">حالة الربط التقني</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>الخادم والخدمات</h3>
                 <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
@@ -237,7 +255,8 @@ export default function App() {
         {activeTab === 'owner' && (
           <OwnerAndFounderSection
             siteConfig={siteConfig}
-            onUpdateSiteConfig={(cfg) => setSiteConfig((prev) => ({ ...prev, ...cfg }))}
+            onUpdateSiteConfig={handleSiteConfigUpdate}
+            onUpdateAppearance={handleAppearanceUpdate}
           />
         )}
       </main>
