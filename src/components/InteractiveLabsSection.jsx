@@ -2,17 +2,14 @@ import React, { useMemo, useState } from 'react';
 import {
   GRADE9_CHEMISTRY_EXPERIMENTS,
   GRADE9_CHEMISTRY_MATERIALS,
-  getExperimentOutcome
+  getExperimentOutcome,
+  getExperimentObservation
 } from '../data/grade9ChemistryExperiments';
 
 const INITIAL_EXPERIMENT = GRADE9_CHEMISTRY_EXPERIMENTS[0];
 
 function outcomeColor(experiment, selectedIds) {
-  if (experiment.id === 'indicators') {
-    if (selectedIds.includes('acid')) return '#df6262';
-    if (selectedIds.includes('base')) return '#4d83d9';
-    return '#dce8ef';
-  }
+  if (experiment.id === 'indicators') return '#e9edf3';
   if (experiment.id === 'neutralization') return '#91c9a6';
   if (experiment.id === 'carbonate') return '#f0d9a6';
   if (experiment.id === 'acid-rain') return '#d58b9b';
@@ -20,8 +17,17 @@ function outcomeColor(experiment, selectedIds) {
 }
 
 function TestTube({ experiment, selectedIds, hasRun, isSupported }) {
-  const liquid = hasRun && isSupported ? outcomeColor(experiment, selectedIds) : '#bfe8f7';
+  const liquid = hasRun && isSupported ? outcomeColor(experiment, selectedIds) : (experiment.id === 'indicators' ? '#e9edf3' : '#bfe8f7');
   const bubbles = hasRun && isSupported && ['carbonate', 'acid-rain'].includes(experiment.id);
+  const indicatorId = selectedIds.find((id) => ['blueLitmus', 'redLitmus'].includes(id));
+  const indicatorMaterial = indicatorId ? GRADE9_CHEMISTRY_MATERIALS[indicatorId] : null;
+  const indicatorResultColor = !hasRun || !isSupported || !indicatorId
+    ? indicatorMaterial?.color
+    : selectedIds.includes('acid') && indicatorId === 'blueLitmus'
+      ? '#e45a5a'
+      : selectedIds.includes('base') && indicatorId === 'redLitmus'
+        ? '#4f83e5'
+        : indicatorMaterial.color;
 
   return (
     <div className="nokhba-tube-stage" aria-label="محاكاة مرئية لأنبوب الاختبار">
@@ -40,6 +46,12 @@ function TestTube({ experiment, selectedIds, hasRun, isSupported }) {
         <path d="M48 20 L132 20 L132 208 Q132 251 90 251 Q48 251 48 208 Z" fill="url(#nokhba-glass)" stroke="#91a9b7" strokeWidth="4" />
         <g clipPath="url(#nokhba-tube-clip)">
           <rect x="50" y="92" width="80" height="160" fill={liquid} opacity=".88" className={hasRun && isSupported ? 'nokhba-liquid-change' : ''} />
+          {indicatorMaterial && (
+            <g>
+              <rect x="84" y="112" width="12" height="104" rx="4" fill="#ffffff" opacity=".78" />
+              <rect x="86" y="116" width="8" height="96" rx="3" fill={indicatorResultColor} className={hasRun && isSupported ? 'nokhba-liquid-change' : ''} />
+            </g>
+          )}
           {bubbles && [0, 1, 2, 3, 4].map((n) => (
             <circle key={n} cx={67 + n * 11} cy={205 - (n % 3) * 8} r={3 + (n % 2) * 2} fill="#ffffff" opacity=".85" className="nokhba-bubble" style={{ animationDelay: `${n * 0.22}s` }} />
           ))}
@@ -191,7 +203,7 @@ export default function InteractiveLabsSection() {
           {outcome === 'supported' && (
             <div className="nokhba-result" role="status">
               <h4>ماذا حدث؟</h4>
-              <p>{experiment.observation}</p>
+              <p>{getExperimentObservation(experiment, selectedIds)}</p>
               <h4 style={{ marginTop: '12px' }}>المعادلة أو التمثيل العلمي</h4>
               <div className="nokhba-equation">{experiment.equation}</div>
               <p>{experiment.equationNote}</p>
