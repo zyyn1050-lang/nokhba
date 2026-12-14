@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    host: true
+    // Keep the development server bound to the local machine only.
+    host: '127.0.0.1'
   },
   build: {
     outDir: 'dist',
