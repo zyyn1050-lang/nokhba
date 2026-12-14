@@ -40,7 +40,9 @@ export const GRADE9_CHEMISTRY_EXPERIMENTS = [
     materials: ['acid', 'base', 'neutral', 'blueLitmus', 'redLitmus'],
     supported: [
       ['acid', 'blueLitmus'],
+      ['acid', 'redLitmus'],
       ['base', 'redLitmus'],
+      ['base', 'blueLitmus'],
       ['neutral', 'blueLitmus'],
       ['neutral', 'redLitmus']
     ],
