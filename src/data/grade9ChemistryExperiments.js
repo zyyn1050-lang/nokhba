@@ -111,3 +111,27 @@ export function getExperimentOutcome(experiment, selectedIds) {
   });
   return supported ? 'supported' : 'unsupported';
 }
+
+export function getExperimentObservation(experiment, selectedIds) {
+  if (experiment.id !== 'indicators') return experiment.observation;
+  const chosen = new Set(selectedIds);
+  if (chosen.has('acid') && chosen.has('blueLitmus')) {
+    return 'يتحول لون ورقة تباع الشمس الزرقاء إلى الأحمر في الوسط الحمضي.';
+  }
+  if (chosen.has('acid') && chosen.has('redLitmus')) {
+    return 'تبقى ورقة تباع الشمس الحمراء حمراء في الوسط الحمضي.';
+  }
+  if (chosen.has('base') && chosen.has('redLitmus')) {
+    return 'يتحول لون ورقة تباع الشمس الحمراء إلى الأزرق في الوسط القاعدي.';
+  }
+  if (chosen.has('base') && chosen.has('blueLitmus')) {
+    return 'تبقى ورقة تباع الشمس الزرقاء زرقاء في الوسط القاعدي.';
+  }
+  if (chosen.has('neutral') && chosen.has('blueLitmus')) {
+    return 'لا يتغير لون ورقة تباع الشمس الزرقاء في الوسط المتعادل.';
+  }
+  if (chosen.has('neutral') && chosen.has('redLitmus')) {
+    return 'لا يتغير لون ورقة تباع الشمس الحمراء في الوسط المتعادل.';
+  }
+  return experiment.observation;
+}
