@@ -1,11 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { LEVELS_CONFIG } from '../data/curriculum';
 
 export default function ProfileReportsSection({ user, onUpdateSchool, quizHistory }) {
-  const [editingSchool, setEditingSchool] = useState(false);
-  const [schoolInput, setSchoolInput] = useState(user?.schoolName || '');
-
-  const points = user?.points || 180;
+  const points = Number.isFinite(Number(user?.points)) ? Number(user.points) : 0;
   const currentLevel = [...LEVELS_CONFIG].reverse().find((l) => points >= l.minPoints)?.name || 'مبتدئ';
 
   const saveSchool = () => {
@@ -24,22 +21,13 @@ export default function ProfileReportsSection({ user, onUpdateSchool, quizHistor
         </div>
         <h2 style={{ fontSize: '20px', fontWeight: 800 }}>{user?.displayName || 'طالب نُخبة'}</h2>
         <p style={{ fontSize: '14px', color: '#4B5563', marginTop: '4px' }}>
-          الصف الدراسي: <strong>{user?.grade || 'الصف التاسع الأساسي'}</strong>
+          الصف الدراسي: <strong>{user?.grade || 'غير محدد'}</strong>
         </p>
         <p style={{ fontSize: '14px', color: '#6D28D9', marginTop: '4px' }}>
-          المدرسة: <strong>{user?.schoolName || 'مدارس النخبة النموذجية - صنعاء'}</strong>
+          المدرسة: <strong>{user?.schoolName || 'غير محددة'}</strong>
         </p>
 
-        {editingSchool ? (
-          <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-            <input className="input-field" value={schoolInput} onChange={(e) => setSchoolInput(e.target.value)} />
-            <button type="button" className="btn-primary" onClick={saveSchool}>حفظ</button>
-          </div>
-        ) : (
-          <button type="button" className="btn-secondary" style={{ marginTop: '10px' }} onClick={() => setEditingSchool(true)}>
-            تعديل اسم المدرسة
-          </button>
-        )}
+
 
         <div className="status-banner" style={{ marginTop: '14px' }}>
           حماية الخصوصية: لا يظهر العمر أو البريد الإلكتروني أو الموقع الجغرافي في الملف العام للزوار.
@@ -47,18 +35,18 @@ export default function ProfileReportsSection({ user, onUpdateSchool, quizHistor
 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <span className="badge">النقاط: {points}</span>
-          <span className="badge">الاختبارات المكتملة: {quizHistory?.length || 1}</span>
-          <span className="badge">أوسمة الإنجاز: مثابر الأسبوع</span>
+          <span className="badge">نتائج الاختبارات في هذه الجلسة: {quizHistory?.length || 0}</span>
+          <span className="badge">الأوسمة: لا توجد أوسمة موثقة بعد</span>
         </div>
       </div>
 
       <div className="card">
         <h3 className="section-title">خطة الدراسة الشخصية والتقرير الأسبوعي</h3>
         <ul style={{ paddingRight: '18px', fontSize: '14px', display: 'grid', gap: '8px', marginTop: '10px' }}>
-          <li><strong>المادة ذات الأولوية:</strong> {user?.preferences?.difficultSubject || 'الرياضيات'} (3 جلسات مراجعة أسبوعية).</li>
-          <li><strong>أسلوب التعلم المفضل:</strong> {user?.preferences?.learningStyle || 'الأمثلة والخطوات'}.</li>
-          <li><strong>الهدف السنوي:</strong> {user?.preferences?.targetGrade || 'امتياز (95%+)'}.</li>
-          <li><strong>توصية الأسبوع القادم:</strong> حل اختبارين تفاعليين في المكتبة ومراجعة ملخصات الفصل الأول.</li>
+          <li><strong>المادة ذات الأولوية:</strong> {user?.preferences?.difficultSubject || 'غير محددة'}.</li>
+          <li><strong>أسلوب التعلم المفضل:</strong> {user?.preferences?.learningStyle || 'غير محدد'}.</li>
+          <li><strong>الهدف السنوي:</strong> {user?.preferences?.targetGrade || 'غير محدد'}.</li>
+          <li><strong>التوصية:</strong> ستظهر بعد توفر بيانات دراسة ونتائج موثوقة.</li>
         </ul>
       </div>
     </div>
