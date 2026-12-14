@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { STAGES, SUBJECTS } from '../data/curriculum';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
 import { fetchBookEditions, getBookUrl } from '../services/booksService';
-import PdfReader from './PdfReader';
+const PdfReader = React.lazy(() => import('./PdfReader'));
 
 const EXTRA_SUBJECTS = { national: 'التربية الوطنية', quran: 'القرآن الكريم' };
 const subjectName = (id) => SUBJECTS.find((s) => s.id === id)?.name || EXTRA_SUBJECTS[id] || id || 'غير مصنّف';
@@ -163,13 +163,15 @@ export default function LibrarySection() {
             صفحة {page} من {numPages || '...'} (التكبير: {zoom}%)
           </div>
 
-          <PdfReader
-            url={pdfUrl}
-            page={page}
-            zoom={zoom}
-            onLoaded={(n) => setNumPages(n)}
-            onError={() => setOpenError('تعذّر عرض صفحات هذا الكتاب. أغلق القارئ وافتحه من جديد.')}
-          />
+          <Suspense fallback={<div className="status-banner">جاري تجهيز قارئ PDF...</div>}>
+            <PdfReader
+              url={pdfUrl}
+              page={page}
+              zoom={zoom}
+              onLoaded={(n) => setNumPages(n)}
+              onError={() => setOpenError('تعذّر عرض صفحات هذا الكتاب. أغلق القارئ وافتحه من جديد.')}
+            />
+          </Suspense>
 
           <div className="grid-2" style={{ marginTop: '14px' }}>
             <div>
