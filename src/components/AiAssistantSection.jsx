@@ -18,15 +18,10 @@ export default function AiAssistantSection({ user }) {
     if (!question.trim()) return;
     const q = question.trim();
     setQuestion('');
-    const backendResp = await askAiBackend(q, selectedSubject);
+    const backendResp = await askAiBackend(q, selectedSubject, mode);
     const fallbackReply = backendResp?.configured
       ? backendResp.reply
-      : `[وضع المعاينة المحلية — يلزم ربط مفتاح API خارجي للذكاء الاصطناعي الحي]
-المادة: ${selectedSubject} | الأسلوب: ${mode}
-بخصوص سؤالك "${q}":
-1. نحدد المعطيات الأساسية من درس المنهج اليمني (${user?.grade || 'الصف الدراسي'}).
-2. نشرح الفكرة خطوة بخطوة ونساعدك في فهم طريقة الحل بدلاً من الاكتفاء بالإجابة النهائية.
-ملاحظة: إذا كانت المعلومة خارج النصوص المرجعية المحملة حالياً، سيوضح النظام ذلك بدقة.`;
+      : backendResp?.message || 'خدمة المساعد الذكي غير متاحة حالياً. لم يتم توليد إجابة تعليمية بعد.';
     setMessages((prev) => [...prev, { sender: 'user', text: q }, { sender: 'bot', text: fallbackReply }]);
   };
 
@@ -83,7 +78,7 @@ export default function AiAssistantSection({ user }) {
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="اكتب سؤالك في المنهج اليمني هنا..."
           />
-          <button type="submit" className="btn-primary">إرسال</button>
+          <button type="submit" className="btn-primary" disabled={!question.trim()}>إرسال</button>
         </form>
       </div>
     </div>
