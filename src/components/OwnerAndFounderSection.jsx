@@ -7,7 +7,7 @@ const NAV_ITEMS = [
   { id: 'labs', label: 'الأنشطة والمختبرات' }, { id: 'ai', label: 'المساعد الذكي' },
   { id: 'quizzes', label: 'الاختبارات' }, { id: 'competitions', label: 'المسابقات المباشرة' },
   { id: 'community', label: 'المجتمع والدردشة' }, { id: 'rooms', label: 'غرف الدراسة والمعلمون' },
-  { id: 'profile', label: 'ملفي والتقارير' }, { id: 'owner', label: 'المؤسسة ولوحة المالكة' }
+  { id: 'profile', label: 'ملفي والتقارير' }, { id: 'owner', label: 'المؤسسة ولوحة المالكة' }, { id: 'feedback', label: 'الملاحظات والاقتراحات' }
 ];
 const THEMES = [
   { name: 'وردي ناعم', key: 'rose', primary: '#A85578', primaryDark: '#873B5C', soft: '#FCEEF3', background: '#FFFBFC', card: '#FFFFFF', text: '#29212A', border: '#F1DCE5' },
