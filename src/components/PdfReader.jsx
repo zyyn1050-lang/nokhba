@@ -24,8 +24,10 @@ export default function PdfReader({ url, page, zoom, onLoaded, onError }) {
 
     const loadingTask = pdfjsLib.getDocument({
       url,
-      rangeChunkSize: 65536,
-      disableStream: false
+      // اطلب أجزاء الملف عند الحاجة بدلاً من تنزيله كاملاً قبل عرض الصفحة الأولى.
+      rangeChunkSize: 262144,
+      disableStream: true,
+      disableAutoFetch: true
     });
 
     loadingTask.onProgress = ({ loaded, total }) => {
@@ -64,7 +66,8 @@ export default function PdfReader({ url, page, zoom, onLoaded, onError }) {
       const availableWidth = Math.max(240, (wrapRef.current?.clientWidth || base.width) - 8);
       const scale = (availableWidth / base.width) * (zoom / 100);
       const viewport = pdfPage.getViewport({ scale });
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // تقليل عدد بكسلات الرسم على الهواتف لتخفيف وقت المعالجة والذاكرة.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       canvas.width = Math.ceil(viewport.width * dpr);
       canvas.height = Math.ceil(viewport.height * dpr);
@@ -73,7 +76,7 @@ export default function PdfReader({ url, page, zoom, onLoaded, onError }) {
 
       renderTaskRef.current?.cancel();
       activeRender = pdfPage.render({
-        canvasContext: canvas.getContext('2d', { alpha: false }),
+        canvasContext: canvas.getContext('2d', { alpha: false, desynchronized: true }),
         viewport,
         transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null
       });
