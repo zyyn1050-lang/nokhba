@@ -45,7 +45,7 @@ export default function OwnerAndFounderSection({ siteConfig, onUpdateSiteConfig,
       const next = { tagline: data.tagline, founderName: data.founder_name, founderBio: data.founder_bio };
       setConfig(next);
       setTheme(THEMES.find(t => t.key === data.theme?.key) || THEMES[0]);
-      setNavOrder(Array.isArray(data.nav_order) ? data.nav_order : DEFAULT_NAV);
+      setNavOrder(Array.isArray(data.nav_order) ? [...data.nav_order, ...DEFAULT_NAV.filter(id => !data.nav_order.includes(id))] : DEFAULT_NAV);
       setHomeOrder(Array.isArray(data.home_order) ? data.home_order : DEFAULT_HOME);
       onUpdateSiteConfig?.(next);
       onUpdateAppearance?.({ theme: data.theme || THEMES[0], navOrder: data.nav_order || DEFAULT_NAV, homeOrder: data.home_order || DEFAULT_HOME });
