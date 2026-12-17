@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 export async function checkBackendHealth() {
   try {
@@ -11,18 +11,20 @@ export async function checkBackendHealth() {
   }
 }
 
-export async function askAiBackend(prompt, subject) {
+export async function askAiBackend(prompt, subject, mode = 'شرح مبسط') {
   try {
     const res = await fetch(`${API_BASE}/api/ai/ask`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, subject })
+      body: JSON.stringify({ prompt, subject, mode })
     });
-    return await res.json();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { configured: false, message: data.message || 'خدمة المساعد الذكي غير متاحة حالياً.' };
+    return data;
   } catch {
     return {
       configured: false,
-      message: 'الخادم الخلفي غير متصل محلياً حالياً؛ يتم عرض الرد الإرشادي المبدئي.'
+      message: 'خدمة المساعد الذكي غير متصلة حالياً. لم يتم إنشاء إجابة بديلة على أنها إجابة ذكاء اصطناعي.'
     };
   }
 }
