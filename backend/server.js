@@ -17,33 +17,18 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// مسار استعلام الكتب من الذاكرة المبدئية
-app.get('/api/books', (req, res) => {
-  res.json({
-    books: [
-      {
-        id: 'book-math-9',
-        title: 'الرياضيات - الجزء الأول (المنهج اليمني)',
-        grade: 'الصف التاسع الأساسي',
-        subject: 'الرياضيات'
-      }
-    ]
-  });
+// مسار استعلام الكتب التجريبي معطل حتى ربطه بمكتبة الكتب الخاصة في Supabase.
+// لا نعيد بيانات كتب ثابتة قد توحي بأنها مكتبة فعلية.
+app.get('/api/books', (_req, res) => {
+  res.status(503).json({ available: false, message: 'خدمة الكتب تُدار حالياً من المكتبة المرتبطة بقاعدة البيانات.' });
 });
 
-// نقطة ربط مستقبلية للمساعد الذكي عبر مفتاح بيئة خارجي
-app.post('/api/ai/ask', async (req, res) => {
-  const { prompt, subject } = req.body || {};
-  if (!process.env.VITE_AI_API_KEY) {
-    return res.status(503).json({
-      configured: false,
-      message: 'لم يتم ضبط مفتاح خدمة الذكاء الاصطناعي الخارجية في متغيرات البيئة بعد.'
-    });
-  }
-  return res.json({
-    configured: true,
-    subject: subject || 'عام',
-    reply: `تم استلام سؤالك (${prompt})؛ اربط مزود الذكاء الاصطناعي الخارجي هنا للحصول على رد حي.`
+// لا نعلن أن المساعد الذكي يعمل قبل ربط مزود فعلي والتحقق من مفاتيحه على الخادم.
+// يجب استخدام متغير سري مثل AI_PROVIDER_API_KEY فقط بعد تنفيذ تكامل مزود موثوق.
+app.post('/api/ai/ask', (_req, res) => {
+  res.status(503).json({
+    configured: false,
+    message: 'المساعد الذكي قيد الربط. لم يتم تفعيل توليد الإجابات بعد.'
   });
 });
 
