@@ -60,11 +60,9 @@ export default function LibrarySection() {
     setOpening(true);
     setOpenError('');
     try {
-      // حمّل قارئ PDF بالتوازي مع إنشاء الرابط المؤقت لتقليل وقت الانتظار عند أول فتح.
-      const [url] = await Promise.all([
-        getBookUrl(book.storage_path),
-        loadPdfReader()
-      ]);
+      // لا تنتظر تنزيل شيفرة القارئ قبل إظهار واجهته؛ React.lazy سيحمّلها داخل Suspense
+      // بعد إظهار القارئ، بالتوازي مع بدء تحميل ملف PDF.
+      const url = await getBookUrl(book.storage_path);
       if (!url) {
         setOpenError('تعذّر فتح هذا الكتاب الآن. حاول مرة أخرى بعد قليل.');
         return;
