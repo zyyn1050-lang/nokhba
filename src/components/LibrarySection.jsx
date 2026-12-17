@@ -25,6 +25,7 @@ export default function LibrarySection() {
   const [pdfUrl, setPdfUrl] = useState(null);
   const [openError, setOpenError] = useState('');
   const [opening, setOpening] = useState(false);
+  const [openTimings, setOpenTimings] = useState(null);
   const [numPages, setNumPages] = useState(0);
   const [page, setPage] = useState(1);
   const [pageJump, setPageJump] = useState('1');
@@ -60,10 +61,13 @@ export default function LibrarySection() {
   const openBook = async (book) => {
     setOpening(true);
     setOpenError('');
+    setOpenTimings({ phase: 'جاري إنشاء رابط آمن...', signedUrlMs: null, pdfReadyMs: null, firstPageMs: null });
+    const openStartedAt = performance.now();
     try {
       // لا تنتظر تنزيل شيفرة القارئ قبل إظهار واجهته؛ React.lazy سيحمّلها داخل Suspense
       // بعد إظهار القارئ، بالتوازي مع بدء تحميل ملف PDF.
       const url = await getBookUrl(book.storage_path);
+      setOpenTimings({ phase: 'تم تجهيز الرابط، جاري تحميل بيانات PDF...', signedUrlMs: Math.round(performance.now() - openStartedAt), pdfReadyMs: null, firstPageMs: null });
       if (!url) {
         setOpenError('تعذّر فتح هذا الكتاب الآن. حاول مرة أخرى بعد قليل.');
         return;
@@ -198,7 +202,10 @@ export default function LibrarySection() {
             </button>
           </div>
 
-          <div style={{ fontSize: '12px', color: '#6D28D9', fontWeight: 700, marginBottom: '6px' }}>
+          {openTimings && <div className="status-banner" role="status" style={{ marginBottom: '8px', fontSize: '12px' }}>
+        {openTimings.phase}{openTimings.signedUrlMs != null ? ` | الرابط: ${(openTimings.signedUrlMs / 1000).toFixed(2)} ث` : ''}{openTimings.pdfReadyMs != null ? ` | تجهيز PDF: ${(openTimings.pdfReadyMs / 1000).toFixed(2)} ث` : ''}{openTimings.firstPageMs != null ? ` | ظهور الصفحة: ${(openTimings.firstPageMs / 1000).toFixed(2)} ث` : ''}
+      </div>}
+      <div style={{ fontSize: '12px', color: '#6D28D9', fontWeight: 700, marginBottom: '6px' }}>
             صفحة {page} من {numPages || '...'} (التكبير: {zoom}%)
           </div>
 
@@ -207,7 +214,11 @@ export default function LibrarySection() {
               url={pdfUrl}
               page={page}
               zoom={zoom}
-              onLoaded={(n) => setNumPages(n)}
+              onLoaded={(n, elapsedMs) => {
+                setNumPages(n);
+                setOpenTimings((t) => ({ ...t, phase: 'تم تجهيز بيانات PDF، جاري رسم الصفحة الأولى...', pdfReadyMs: elapsedMs }));
+              }}
+              onFirstPage={(elapsedMs) => setOpenTimings((t) => ({ ...t, phase: 'ظهرت الصفحة الأولى بنجاح.', firstPageMs: elapsedMs }))}
               onError={() => setOpenError('تعذّر عرض صفحات هذا الكتاب. أغلق القارئ وافتحه من جديد.')}
             />
           </Suspense>
