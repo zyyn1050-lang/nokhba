@@ -1,148 +1,186 @@
-import React, { useState } from 'react';
-import { STAGES, SAMPLE_BOOKS } from '../data/curriculum';
+import React, { Suspense, useEffect, useState } from 'react';
+import { STAGES, SUBJECTS } from '../data/curriculum';
+import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
+import { fetchBookEditions, getBookUrl } from '../services/booksService';
+const PdfReader = React.lazy(() => import('./PdfReader'));
 
-export default function LibrarySection({ books, onAwardPoints }) {
+const EXTRA_SUBJECTS = { national: 'التربية الوطنية', quran: 'القرآن الكريم' };
+const subjectName = (id) => SUBJECTS.find((s) => s.id === id)?.name || EXTRA_SUBJECTS[id] || id || 'غير مصنّف';
+
+function readStore(key, fallback) {
+  try { const v = window.localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+}
+function writeStore(key, value) {
+  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* التخزين المحلي غير متاح */ }
+}
+
+export default function LibrarySection() {
+  const [books, setBooks] = useState([]);
+  const [loadState, setLoadState] = useState('loading'); // loading | ok | not_signed_in | not_configured | error
   const [selectedStage, setSelectedStage] = useState('all');
+  const [selectedSubject, setSelectedSubject] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeBook, setActiveBook] = useState(null);
-  const [pageIndex, setPageIndex] = useState(0);
+  const [pdfUrl, setPdfUrl] = useState(null);
+  const [openError, setOpenError] = useState('');
+  const [opening, setOpening] = useState(false);
+  const [numPages, setNumPages] = useState(0);
+  const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(100);
   const [bookmarks, setBookmarks] = useState([]);
   const [notes, setNotes] = useState({});
   const [noteInput, setNoteInput] = useState('');
 
-  const allBooks = books && books.length > 0 ? books : SAMPLE_BOOKS;
-  const filteredBooks = allBooks.filter((b) => {
-    const stageMatch = selectedStage === 'all' || b.stageId === selectedStage;
+  const load = async () => {
+    setLoadState('loading');
+    const res = await fetchBookEditions();
+    setBooks(res.books);
+    setLoadState(res.ok ? 'ok' : res.reason);
+  };
+
+  useEffect(() => {
+    load();
+    if (!isSupabaseConfigured) return undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange(() => { setTimeout(load, 0); });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const subjectsInUse = [...new Set(books.map((b) => b.subject_id).filter(Boolean))];
+
+  const filteredBooks = books.filter((b) => {
+    const stageMatch = selectedStage === 'all' || b.stage_id === selectedStage;
+    const subjectMatch = selectedSubject === 'all' || b.subject_id === selectedSubject;
     const q = searchQuery.trim().toLowerCase();
-    const queryMatch = !q || b.title.toLowerCase().includes(q) || b.grade.toLowerCase().includes(q) || b.subjectName.toLowerCase().includes(q);
-    return stageMatch && queryMatch;
+    const hay = `${b.title || ''} ${b.grade || ''} ${b.original_filename || ''} ${b.edition_year || ''}`.toLowerCase();
+    return stageMatch && subjectMatch && (!q || hay.includes(q));
   });
 
-  const openBook = (book) => {
+  const openBook = async (book) => {
+    setOpening(true);
+    setOpenError('');
+    const url = await getBookUrl(book.storage_path);
+    setOpening(false);
+    if (!url) { setOpenError('تعذّر فتح هذا الكتاب الآن. حاول مرة أخرى بعد قليل.'); return; }
+    const saved = readStore(`nokhba-lib-${book.id}`, { page: 1, bookmarks: [], notes: {} });
     setActiveBook(book);
-    setPageIndex(0);
+    setPdfUrl(url);
+    setNumPages(0);
+    setPage(saved.page || 1);
+    setBookmarks(saved.bookmarks || []);
+    setNotes(saved.notes || {});
     setZoom(100);
-    if (onAwardPoints) onAwardPoints(10, 'فتح كتاب في المكتبة الرقمية');
+  };
+
+  const persist = (next) => {
+    if (!activeBook) return;
+    writeStore(`nokhba-lib-${activeBook.id}`, { page, bookmarks, notes, ...next });
+  };
+
+  const goPage = (p) => {
+    const clamped = Math.min(Math.max(1, p), numPages || 1);
+    setPage(clamped);
+    persist({ page: clamped });
   };
 
   const toggleBookmark = () => {
-    if (!activeBook) return;
-    const key = `${activeBook.id}-p${pageIndex + 1}`;
-    setBookmarks((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+    const next = bookmarks.includes(page) ? bookmarks.filter((k) => k !== page) : [...bookmarks, page].sort((a, b) => a - b);
+    setBookmarks(next);
+    persist({ bookmarks: next });
   };
 
   const saveNote = () => {
-    if (!activeBook || !noteInput.trim()) return;
-    const key = `${activeBook.id}-p${pageIndex + 1}`;
-    setNotes((prev) => ({ ...prev, [key]: noteInput.trim() }));
+    if (!noteInput.trim()) return;
+    const next = { ...notes, [page]: noteInput.trim() };
+    setNotes(next);
     setNoteInput('');
+    persist({ notes: next });
   };
+
+  const closeReader = () => { setActiveBook(null); setPdfUrl(null); };
 
   return (
     <div>
       <h2 className="section-title">المكتبة التعليمية للمنهج اليمني</h2>
       <p className="section-sub">
-        من الصف الأول الابتدائي إلى الصف الثالث الثانوي — قارئ إلكتروني تفاعلي مع حفظ الصفحة والإشارات والملاحظات.
+        كتب المنهج الأصلية بصيغة PDF داخل المنصة — قارئ مع تكبير وتصغير وتنقل وإشارات مرجعية وملاحظات.
       </p>
+
+      {loadState === 'loading' && <div className="status-banner">جاري تحميل المكتبة...</div>}
+      {loadState === 'not_signed_in' && (
+        <div className="status-banner">سجّل الدخول لعرض الكتب وفتحها. الكتب متاحة لأعضاء المنصة المسجّلين.</div>
+      )}
+      {loadState === 'not_configured' && (
+        <div className="status-banner">خدمة المكتبة غير مهيأة حالياً (إعدادات الاتصال بقاعدة البيانات غير مضبوطة).</div>
+      )}
+      {loadState === 'error' && (
+        <div className="status-banner">
+          تعذّر تحميل قائمة الكتب. <button type="button" className="btn-secondary" onClick={load}>إعادة المحاولة</button>
+        </div>
+      )}
+      {loadState === 'ok' && books.length === 0 && (
+        <div className="status-banner">لا توجد كتب مرفوعة بعد.</div>
+      )}
+      {openError && <div className="status-banner">{openError}</div>}
 
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '18px' }}>
         <button type="button" className={selectedStage === 'all' ? 'btn-primary' : 'btn-secondary'} onClick={() => setSelectedStage('all')}>
           جميع المراحل
         </button>
         {STAGES.map((st) => (
-          <button
-            key={st.id}
-            type="button"
-            className={selectedStage === st.id ? 'btn-primary' : 'btn-secondary'}
-            onClick={() => setSelectedStage(st.id)}
-          >
+          <button key={st.id} type="button" className={selectedStage === st.id ? 'btn-primary' : 'btn-secondary'} onClick={() => setSelectedStage(st.id)}>
             {st.name}
           </button>
         ))}
-        <input
-          className="input-field"
-          style={{ maxWidth: '280px' }}
-          placeholder="ابحث عن كتاب أو صف أو مادة..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
+        <select className="input-field" style={{ maxWidth: '200px' }} value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)}>
+          <option value="all">كل المواد</option>
+          {subjectsInUse.map((id) => <option key={id} value={id}>{subjectName(id)}</option>)}
+        </select>
+        <input className="input-field" style={{ maxWidth: '280px' }} placeholder="ابحث عن كتاب أو مادة..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
       </div>
 
-      {activeBook && (
+      {activeBook && pdfUrl && (
         <div className="card" style={{ marginBottom: '22px', border: '2px solid #6D28D9' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
             <div>
               <span className="badge">{activeBook.grade}</span>
-              <span className="badge badge-dark" style={{ marginRight: '6px' }}>{activeBook.subjectName}</span>
+              <span className="badge badge-dark" style={{ marginRight: '6px' }}>{subjectName(activeBook.subject_id)}</span>
               <h3 style={{ fontSize: '18px', fontWeight: 800, marginTop: '6px' }}>{activeBook.title}</h3>
             </div>
-            <button type="button" className="btn-secondary" onClick={() => setActiveBook(null)}>إغلاق القارئ</button>
+            <button type="button" className="btn-secondary" onClick={closeReader}>إغلاق القارئ</button>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <button type="button" className="btn-secondary" disabled={pageIndex <= 0} onClick={() => setPageIndex((p) => Math.max(0, p - 1))}>
-              الصفحة السابقة
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              disabled={pageIndex >= activeBook.pages.length - 1}
-              onClick={() => setPageIndex((p) => Math.min(activeBook.pages.length - 1, p + 1))}
-            >
-              الصفحة التالية
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setZoom((z) => Math.min(130, z + 10))}>تكبير +</button>
-            <button type="button" className="btn-secondary" onClick={() => setZoom((z) => Math.max(85, z - 10))}>تصغير -</button>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', alignItems: 'center' }}>
+            <button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => goPage(page - 1)}>الصفحة السابقة</button>
+            <button type="button" className="btn-secondary" disabled={!numPages || page >= numPages} onClick={() => goPage(page + 1)}>الصفحة التالية</button>
+            <button type="button" className="btn-secondary" onClick={() => setZoom((z) => Math.min(250, z + 20))}>تكبير +</button>
+            <button type="button" className="btn-secondary" onClick={() => setZoom((z) => Math.max(60, z - 20))}>تصغير -</button>
             <button type="button" className="btn-primary" onClick={toggleBookmark}>
-              {bookmarks.includes(`${activeBook.id}-p${pageIndex + 1}`) ? 'إزالة الإشارة المرجعية' : 'حفظ إشارة مرجعية'}
+              {bookmarks.includes(page) ? 'إزالة الإشارة المرجعية' : 'حفظ إشارة مرجعية'}
             </button>
           </div>
 
-          {activeBook.chapters && activeBook.chapters.length > 0 && (
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-              {activeBook.chapters.map((ch, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="btn-secondary"
-                  style={{ fontSize: '12px' }}
-                  onClick={() => setPageIndex(Math.min(activeBook.pages.length - 1, Math.max(0, (ch.pageStart || 1) - 1)))}
-                >
-                  {ch.title}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div
-            style={{
-              background: '#F8F7FC',
-              borderRadius: '14px',
-              padding: '20px',
-              fontSize: `${Math.round((15 * zoom) / 100)}px`,
-              border: '1px solid #E5E7EB',
-              marginBottom: '14px'
-            }}
-          >
-            <div style={{ fontSize: '12px', color: '#6D28D9', fontWeight: 700, marginBottom: '6px' }}>
-              صفحة {pageIndex + 1} من {activeBook.pages.length} (التكبير: {zoom}%)
-            </div>
-            <p>{activeBook.pages[pageIndex]}</p>
+          <div style={{ fontSize: '12px', color: '#6D28D9', fontWeight: 700, marginBottom: '6px' }}>
+            صفحة {page} من {numPages || '...'} (التكبير: {zoom}%)
           </div>
 
-          <div className="grid-2">
+          <Suspense fallback={<div className="status-banner">جاري تجهيز قارئ PDF...</div>}>
+            <PdfReader
+              url={pdfUrl}
+              page={page}
+              zoom={zoom}
+              onLoaded={(n) => setNumPages(n)}
+              onError={() => setOpenError('تعذّر عرض صفحات هذا الكتاب. أغلق القارئ وافتحه من جديد.')}
+            />
+          </Suspense>
+
+          <div className="grid-2" style={{ marginTop: '14px' }}>
             <div>
               <label style={{ fontSize: '13px', fontWeight: 700 }}>إضافة ملاحظة شخصية لهذه الصفحة:</label>
               <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
                 <input className="input-field" value={noteInput} onChange={(e) => setNoteInput(e.target.value)} placeholder="اكتب ملاحظتك الدراسية..." />
                 <button type="button" className="btn-primary" onClick={saveNote}>حفظ</button>
               </div>
-              {notes[`${activeBook.id}-p${pageIndex + 1}`] && (
-                <div className="status-banner" style={{ marginTop: '8px' }}>
-                  ملاحظتك المحفوظة: {notes[`${activeBook.id}-p${pageIndex + 1}`]}
-                </div>
-              )}
+              {notes[page] && <div className="status-banner" style={{ marginTop: '8px' }}>ملاحظتك المحفوظة: {notes[page]}</div>}
             </div>
             <div>
               <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>الإشارات المرجعية المحفوظة ({bookmarks.length}):</div>
@@ -150,9 +188,14 @@ export default function LibrarySection({ books, onAwardPoints }) {
                 {bookmarks.length === 0 ? (
                   <span style={{ fontSize: '13px', color: '#4B5563' }}>لا توجد إشارات مرجعية بعد.</span>
                 ) : (
-                  bookmarks.map((bm) => <span key={bm} className="badge">{bm}</span>)
+                  bookmarks.map((bm) => (
+                    <button key={bm} type="button" className="badge" style={{ cursor: 'pointer', border: 'none' }} onClick={() => goPage(bm)}>
+                      صفحة {bm}
+                    </button>
+                  ))
                 )}
               </div>
+              <div style={{ fontSize: '11px', color: '#6B7280', marginTop: '8px' }}>الإشارات والملاحظات تُحفظ على هذا الجهاز.</div>
             </div>
           </div>
         </div>
@@ -164,10 +207,14 @@ export default function LibrarySection({ books, onAwardPoints }) {
             <div>
               <span className="badge">{book.grade}</span>
               <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0 6px' }}>{book.title}</h3>
-              <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '12px' }}>المادة: {book.subjectName}</p>
+              <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '4px' }}>المادة: {subjectName(book.subject_id)}</p>
+              {book.edition_year && <p style={{ fontSize: '12px', color: '#4B5563' }}>سنة الإصدار: {book.edition_year}</p>}
+              <p dir="ltr" style={{ fontSize: '11px', color: '#9CA3AF', marginBottom: '12px', textAlign: 'right', wordBreak: 'break-all' }}>
+                {(book.original_filename || '').replace(/^نسخة من /, '')}
+              </p>
             </div>
-            <button type="button" className="btn-primary" onClick={() => openBook(book)}>
-              فتح الكتاب في القارئ
+            <button type="button" className="btn-primary" disabled={opening} onClick={() => openBook(book)}>
+              {opening ? 'جاري الفتح...' : 'فتح الكتاب في القارئ'}
             </button>
           </div>
         ))}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import RobotAssistant from './components/RobotAssistant';
 import AuthModal from './components/AuthModal';
 import LibrarySection from './components/LibrarySection';
@@ -13,20 +13,17 @@ import OwnerAndFounderSection from './components/OwnerAndFounderSection';
 import { checkBackendHealth } from './services/apiClient';
 import { supabase, isSupabaseConfigured } from './services/supabaseClient';
 import { loadUserFromSession, signOutAccount } from './services/authService';
+import { fetchQuizResults, persistQuizResult } from './services/quizService';
 
 const GUEST_USER = {
   firstName: 'زائر',
   lastName: 'نُخبة',
-  displayName: 'طالب نُخبة',
-  grade: 'الصف التاسع الأساسي',
-  schoolName: 'غير محددة (سجّل دخولك لتحديدها)',
+  displayName: 'زائر نُخبة',
+  grade: 'غير محدد',
+  schoolName: 'غير محددة',
   role: 'guest',
   points: 0,
-  preferences: {
-    difficultSubject: 'الرياضيات',
-    learningStyle: 'الأمثلة والخطوات',
-    targetGrade: 'امتياز (95%+)'
-  }
+  preferences: {}
 };
 
 export default function App() {
@@ -37,6 +34,39 @@ export default function App() {
   const isSignedIn = Boolean(user.id);
   const [quizHistory, setQuizHistory] = useState([]);
   const [backendStatus, setBackendStatus] = useState(false);
+  const [appearance, setAppearance] = useState({ theme: null, navOrder: null, homeOrder: null });
+  useEffect(() => {
+    let active = true;
+    if (!user?.id || !isSupabaseConfigured) {
+      setQuizHistory([]);
+      return () => { active = false; };
+    }
+    setQuizHistory([]);
+    fetchQuizResults(user.id).then((result) => {
+      if (active && result.ok) setQuizHistory(result.results);
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const handleSaveQuizResult = useCallback(async (result) => {
+    if (!user?.id || !isSupabaseConfigured) {
+      setQuizHistory((prev) => [result, ...prev]);
+      return { ok: true, scope: 'session' };
+    }
+    try {
+      const saved = await persistQuizResult(user.id, result);
+      if (!saved.ok) {
+        setQuizHistory((prev) => [result, ...prev]);
+        return { ok: false, scope: 'session' };
+      }
+      setQuizHistory((prev) => [saved.result, ...prev]);
+      return { ok: true, scope: 'account' };
+    } catch {
+      setQuizHistory((prev) => [result, ...prev]);
+      return { ok: false, scope: 'session' };
+    }
+  }, [user?.id]);
+
   const [siteConfig, setSiteConfig] = useState({
     tagline: 'تعلّم اليوم، وتفوّق غداً',
     founderName: 'مؤسسة ومطورة منصة NOKHBA',
@@ -46,7 +76,16 @@ export default function App() {
 
   useEffect(() => {
     checkBackendHealth().then((res) => setBackendStatus(res.connected));
+    if (isSupabaseConfigured) {
+      supabase.from('site_settings').select('tagline,founder_name,founder_bio,theme,nav_order,home_order').eq('id','main').maybeSingle().then(({data}) => {
+        if (!data) return;
+        setSiteConfig({tagline:data.tagline,founderName:data.founder_name,founderBio:data.founder_bio});
+        setAppearance({theme:data.theme,navOrder:data.nav_order,homeOrder:data.home_order});
+      });
+    }
   }, []);
+  const handleSiteConfigUpdate = useCallback((cfg) => setSiteConfig(prev => ({...prev,...cfg})), []);
+  const handleAppearanceUpdate = useCallback((value) => setAppearance(value), []);
 
   // استعادة الجلسة ومراقبة تسجيل الدخول والخروج واستعادة كلمة المرور
   useEffect(() => {
@@ -76,7 +115,7 @@ export default function App() {
     setShowAuth(true);
   };
 
-  // Client-side point awards are disabled until a server-validated ledger exists.
+  // Client-side point awards are disabled until server-validated scoring is implemented.
   const awardPoints = () => {};
 
   const navItems = [
@@ -91,9 +130,21 @@ export default function App() {
     { id: 'profile', label: 'ملفي والتقارير' },
     { id: 'owner', label: 'المؤسسة ولوحة المالكة' }
   ];
+  const orderedNavItems = appearance.navOrder?.length ? [...navItems].sort((a,b) => {
+    const ai = appearance.navOrder.indexOf(a.id);
+    const bi = appearance.navOrder.indexOf(b.id);
+    return (ai < 0 ? navItems.length : ai) - (bi < 0 ? navItems.length : bi);
+  }) : navItems;
+  const themeVars = appearance.theme ? {
+    '--purple-main': appearance.theme.primary, '--purple-dark': appearance.theme.primaryDark,
+    '--purple-light': appearance.theme.soft, '--bg-primary': appearance.theme.background,
+    '--bg-soft': appearance.theme.soft, '--bg-card': appearance.theme.card,
+    '--black-ink': appearance.theme.text, '--border-light': appearance.theme.border
+  } : {};
+  const homeOrder = appearance.homeOrder || ['robot','daily','plan','status'];
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={themeVars}>
       <header className="topbar">
         <div className="brand-group" onClick={() => setActiveTab('home')}>
           <img src="/assets/nokhba-logo.svg" alt="NOKHBA" style={{ height: '42px' }} />
@@ -103,7 +154,7 @@ export default function App() {
         </div>
 
         <nav className="nav-scroll" aria-label="التنقل الرئيسي">
-          {navItems.map((item) => (
+          {orderedNavItems.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -134,65 +185,44 @@ export default function App() {
 
       <main className="main-content">
         {activeTab === 'home' && (
-          <div style={{ display: 'grid', gap: '20px' }}>
-            <div className="card" style={{ background: 'linear-gradient(135deg, #FFFFFF 0%, #F3E8FF 100%)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div className="card" style={{ background: 'linear-gradient(135deg, var(--bg-card) 0%, var(--bg-soft) 100%)' }}>
               <span className="badge">منصة المنهج اليمني الذكية • مجانية للطلاب</span>
               <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '10px 0 6px' }}>
                 أهلاً بك، {user.displayName} 👋
               </h1>
-              <p style={{ fontSize: '14px', color: '#4B5563', marginBottom: '14px' }}>
+              <p style={{ fontSize: '14px', color: 'var(--gray-text)', marginBottom: '14px' }}>
                 {user.grade} • <strong>{user.schoolName}</strong>
               </p>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button type="button" className="btn-primary" onClick={() => setActiveTab('library')}>
-                  استكشف المكتبة الرقمية
-                </button>
-                <button type="button" className="btn-secondary" onClick={() => setActiveTab('ai')}>
-                  اسأل NOKHBA AI
-                </button>
-                <button type="button" className="btn-secondary" onClick={() => setActiveTab('competitions')}>
-                  المسابقات المباشرة
-                </button>
+                <button type="button" className="btn-primary" onClick={() => setActiveTab('library')}>استكشف المكتبة الرقمية</button>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('ai')}>اسأل NOKHBA AI</button>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('competitions')}>المسابقات المباشرة</button>
               </div>
             </div>
-
-            <RobotAssistant
-              message="مرحباً! أنا روبوت نُخبة. يمكنك استكشاف كتب المنهج اليمني وموارد التعلم المتاحة."
-              onAskAi={() => setActiveTab('ai')}
-            />
-
-            <div className="grid-3">
-              <div className="card">
+            <div className="home-feature-grid">
+              <div className="home-feature-robot" style={{ order: homeOrder.indexOf('robot') < 0 ? 0 : homeOrder.indexOf('robot') }}>
+                <RobotAssistant message="مرحباً! أنا روبوت نُخبة. يمكنك استكشاف كتب المنهج أو الانتقال إلى المساعد الذكي للحصول على المساعدة الدراسية." onAskAi={() => setActiveTab('ai')} />
+              </div>
+              <div className="card" style={{ order: homeOrder.indexOf('daily') < 0 ? 99 : homeOrder.indexOf('daily') }}>
                 <span className="badge">التحدي اليومي</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>قيد التجهيز</h3>
-                <p style={{ fontSize: '13px', color: '#4B5563' }}>
-                  سيظهر التحدي واحتساب النقاط بعد ربطهما بسجل موثوق في قاعدة البيانات.
-                  لن تُحتسب نقاط تجريبية من المتصفح.
-                </p>
+                <p style={{ fontSize: '13px', color: 'var(--gray-text)' }}>سيُتاح التحدي بعد ربط الأسئلة والتحقق من الإجابات واحتساب النقاط عبر الخادم وقاعدة البيانات.</p>
               </div>
-
-              <div className="card">
+              <div className="card" style={{ order: homeOrder.indexOf('plan') < 0 ? 99 : homeOrder.indexOf('plan') }}>
                 <span className="badge">خطة الدراسة الشخصية</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>تركيزك الحالي</h3>
-                <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
-                  المادة: {user.preferences?.difficultSubject || 'الرياضيات'} • الأسلوب: {user.preferences?.learningStyle}
-                </p>
-                <button type="button" className="btn-secondary" onClick={() => setActiveTab('profile')}>
-                  عرض الخطة والتقارير
-                </button>
+                <p style={{ fontSize: '13px', color: 'var(--gray-text)', marginBottom: '10px' }}>المادة: {user.preferences?.difficultSubject || 'غير محددة'} • الأسلوب: {user.preferences?.learningStyle || 'غير محدد'}</p>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('profile')}>عرض الخطة والتقارير</button>
               </div>
-
-              <div className="card">
+              <div className="card" style={{ order: homeOrder.indexOf('status') < 0 ? 99 : homeOrder.indexOf('status') }}>
                 <span className="badge badge-dark">حالة الربط التقني</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>الخادم والخدمات</h3>
-                <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
-                  الخادم المحلي: {backendStatus ? 'متصل (Port 4000)' : 'وضع الواجهة المستقلة'}
-                  <br />
+                <p style={{ fontSize: '13px', color: 'var(--gray-text)', marginBottom: '10px' }}>
+                  الخادم المحلي: {backendStatus ? 'متصل (Port 4000)' : 'وضع الواجهة المستقلة'}<br />
                   الحسابات وقاعدة البيانات: {isSupabaseConfigured ? 'مهيّأة (Supabase)' : 'غير مهيّأة'}
                 </p>
-                <button type="button" className="btn-secondary" onClick={() => setActiveTab('owner')}>
-                  إعدادات الإدارة والمؤسسة
-                </button>
+                <button type="button" className="btn-secondary" onClick={() => setActiveTab('owner')}>إعدادات الإدارة والمؤسسة</button>
               </div>
             </div>
           </div>
@@ -202,26 +232,16 @@ export default function App() {
         {activeTab === 'labs' && <InteractiveLabsSection onAwardPoints={awardPoints} />}
         {activeTab === 'ai' && <AiAssistantSection user={user} />}
         {activeTab === 'quizzes' && (
-          <WeeklyQuizSection
-            onAwardPoints={awardPoints}
-            onSaveQuizResult={(res) => setQuizHistory((prev) => [res, ...prev])}
-          />
+          <WeeklyQuizSection onAwardPoints={awardPoints} onSaveQuizResult={handleSaveQuizResult} isSignedIn={isSignedIn} />
         )}
         {activeTab === 'competitions' && <LiveCompetitionsSection onAwardPoints={awardPoints} />}
         {activeTab === 'community' && <CommunitySafeChatSection user={user} />}
         {activeTab === 'rooms' && <TeacherStudyRoomsSection user={user} />}
         {activeTab === 'profile' && (
-          <ProfileReportsSection
-            user={user}
-            quizHistory={quizHistory}
-            onUpdateSchool={(newSc) => setUser((prev) => ({ ...prev, schoolName: newSc }))}
-          />
+          <ProfileReportsSection user={user} quizHistory={quizHistory} onUpdateSchool={(newSc) => setUser((prev) => ({ ...prev, schoolName: newSc }))} />
         )}
         {activeTab === 'owner' && (
-          <OwnerAndFounderSection
-            siteConfig={siteConfig}
-            onUpdateSiteConfig={(cfg) => setSiteConfig((prev) => ({ ...prev, ...cfg }))}
-          />
+          <OwnerAndFounderSection siteConfig={siteConfig} onUpdateSiteConfig={handleSiteConfigUpdate} onUpdateAppearance={handleAppearanceUpdate} />
         )}
       </main>
 
@@ -230,11 +250,7 @@ export default function App() {
       </footer>
 
       {showAuth && (
-        <AuthModal
-          key={authMode}
-          initialMode={authMode}
-          onClose={() => setShowAuth(false)}
-        />
+        <AuthModal key={authMode} initialMode={authMode} onClose={() => setShowAuth(false)} />
       )}
     </div>
   );
