@@ -41,6 +41,7 @@ export default function App() {
       setQuizHistory([]);
       return () => { active = false; };
     }
+    setQuizHistory([]);
     fetchQuizResults(user.id).then((result) => {
       if (active && result.ok) setQuizHistory(result.results);
     });
@@ -52,13 +53,18 @@ export default function App() {
       setQuizHistory((prev) => [result, ...prev]);
       return { ok: true, scope: 'session' };
     }
-    const saved = await persistQuizResult(user.id, result);
-    if (!saved.ok) {
+    try {
+      const saved = await persistQuizResult(user.id, result);
+      if (!saved.ok) {
+        setQuizHistory((prev) => [result, ...prev]);
+        return { ok: false, scope: 'session' };
+      }
+      setQuizHistory((prev) => [saved.result, ...prev]);
+      return { ok: true, scope: 'account' };
+    } catch {
       setQuizHistory((prev) => [result, ...prev]);
       return { ok: false, scope: 'session' };
     }
-    setQuizHistory((prev) => [saved.result, ...prev]);
-    return { ok: true, scope: 'account' };
   }, [user?.id]);
 
   const [siteConfig, setSiteConfig] = useState({

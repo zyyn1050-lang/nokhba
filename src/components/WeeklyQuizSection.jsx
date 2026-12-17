@@ -25,13 +25,17 @@ export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult, isS
     if (onAwardPoints) onAwardPoints(score * 15, 'إكمال الاختبار الأسبوعي');
     if (onSaveQuizResult) {
       setSaveStatus('saving');
-      const result = await onSaveQuizResult({
-        score,
-        total: WEEKLY_QUIZ_QUESTIONS.length,
-        weakTopics,
-        date: new Date().toLocaleDateString('ar-YE')
-      });
-      setSaveStatus(result?.ok ? (result.scope === 'account' ? 'saved' : 'session') : 'error');
+      try {
+        const result = await onSaveQuizResult({
+          score,
+          total: WEEKLY_QUIZ_QUESTIONS.length,
+          weakTopics,
+          date: new Date().toLocaleDateString('ar-YE')
+        });
+        setSaveStatus(result?.ok ? (result.scope === 'account' ? 'saved' : 'session') : 'error');
+      } catch {
+        setSaveStatus('error');
+      }
     }
   };
 

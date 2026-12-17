@@ -13,28 +13,36 @@ function normalize(row) {
 
 export async function fetchQuizResults(userId) {
   if (!isSupabaseConfigured || !userId) return { ok: false, results: [] };
-  const { data, error } = await supabase
-    .from('quiz_results')
-    .select('id,score,total_questions,weak_topics,created_at')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(50);
-  if (error) return { ok: false, results: [] };
-  return { ok: true, results: (data || []).map(normalize) };
+  try {
+    const { data, error } = await supabase
+      .from('quiz_results')
+      .select('id,score,total_questions,weak_topics,created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) return { ok: false, results: [] };
+    return { ok: true, results: (data || []).map(normalize) };
+  } catch {
+    return { ok: false, results: [] };
+  }
 }
 
 export async function persistQuizResult(userId, result) {
   if (!isSupabaseConfigured || !userId) return { ok: false };
-  const { data, error } = await supabase
-    .from('quiz_results')
-    .insert({
-      user_id: userId,
-      score: Number(result.score),
-      total_questions: Number(result.total),
-      weak_topics: Array.isArray(result.weakTopics) ? result.weakTopics : []
-    })
-    .select('id,score,total_questions,weak_topics,created_at')
-    .single();
-  if (error || !data) return { ok: false };
-  return { ok: true, result: normalize(data) };
+  try {
+    const { data, error } = await supabase
+      .from('quiz_results')
+      .insert({
+        user_id: userId,
+        score: Number(result.score),
+        total_questions: Number(result.total),
+        weak_topics: Array.isArray(result.weakTopics) ? result.weakTopics : []
+      })
+      .select('id,score,total_questions,weak_topics,created_at')
+      .single();
+    if (error || !data) return { ok: false };
+    return { ok: true, result: normalize(data) };
+  } catch {
+    return { ok: false };
+  }
 }
