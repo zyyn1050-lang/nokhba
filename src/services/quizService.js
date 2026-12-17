@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient';
+import { sanitizeQuizResult } from './quizResultValidation.js';
 
 function normalize(row) {
   return {
@@ -38,17 +39,9 @@ export async function fetchQuizResults(userId) {
 }
 
 export async function persistQuizResult(userId, result) {
-  if (!userId || !result) return { ok: false };
-  const score = Number(result.score);
-  const total = Number(result.total);
-  const weakTopics = Array.isArray(result.weakTopics)
-    ? result.weakTopics.filter((topic) => typeof topic === 'string').slice(0, 100)
-    : [];
-
-  // These are personal study records, not verified competition scores or reward points.
-  if (!Number.isInteger(score) || !Number.isInteger(total) || total < 1 || total > 200 || score < 0 || score > total) {
-    return { ok: false };
-  }
+  if (!userId) return { ok: false };
+  const cleanResult = sanitizeQuizResult(result);
+  if (!cleanResult) return { ok: false };
 
   try {
     const currentUser = await getCurrentUser(userId);
@@ -57,9 +50,9 @@ export async function persistQuizResult(userId, result) {
       .from('quiz_results')
       .insert({
         user_id: currentUser.id,
-        score,
-        total_questions: total,
-        weak_topics: weakTopics
+        score: cleanResult.score,
+        total_questions: cleanResult.total,
+        weak_topics: cleanResult.weakTopics
       })
       .select('id,score,total_questions,weak_topics,created_at')
       .single();
