@@ -10,6 +10,7 @@ import CommunitySafeChatSection from './components/CommunitySafeChatSection';
 import TeacherStudyRoomsSection from './components/TeacherStudyRoomsSection';
 import ProfileReportsSection from './components/ProfileReportsSection';
 import OwnerAndFounderSection from './components/OwnerAndFounderSection';
+import FeedbackSection from './components/FeedbackSection';
 import { checkBackendHealth } from './services/apiClient';
 import { supabase, isSupabaseConfigured } from './services/supabaseClient';
 import { loadUserFromSession, signOutAccount } from './services/authService';
@@ -128,7 +129,8 @@ export default function App() {
     { id: 'community', label: 'المجتمع والدردشة' },
     { id: 'rooms', label: 'غرف الدراسة والمعلمون' },
     { id: 'profile', label: 'ملفي والتقارير' },
-    { id: 'owner', label: 'المؤسسة ولوحة المالكة' }
+    { id: 'owner', label: 'المؤسسة ولوحة المالكة' },
+    { id: 'feedback', label: 'الملاحظات والاقتراحات' }
   ];
   const orderedNavItems = appearance.navOrder?.length ? [...navItems].sort((a,b) => {
     const ai = appearance.navOrder.indexOf(a.id);
@@ -243,6 +245,7 @@ export default function App() {
         {activeTab === 'owner' && (
           <OwnerAndFounderSection siteConfig={siteConfig} onUpdateSiteConfig={handleSiteConfigUpdate} onUpdateAppearance={handleAppearanceUpdate} />
         )}
+        {activeTab === 'feedback' && <FeedbackSection user={user} />}
       </main>
 
       <footer className="footer">
