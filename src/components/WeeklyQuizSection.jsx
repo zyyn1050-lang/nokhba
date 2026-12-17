@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { WEEKLY_QUIZ_QUESTIONS } from '../data/curriculum';
 
-export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult }) {
+export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult, isSignedIn = false }) {
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [saveStatus, setSaveStatus] = useState('idle');
 
   const selectAnswer = (qId, opt) => {
     if (submitted) return;
     setAnswers((prev) => ({ ...prev, [qId]: opt }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setSubmitted(true);
     let score = 0;
     const weakTopics = [];
@@ -23,12 +24,14 @@ export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult }) {
     });
     if (onAwardPoints) onAwardPoints(score * 15, 'إكمال الاختبار الأسبوعي');
     if (onSaveQuizResult) {
-      onSaveQuizResult({
+      setSaveStatus('saving');
+      const result = await onSaveQuizResult({
         score,
         total: WEEKLY_QUIZ_QUESTIONS.length,
         weakTopics,
         date: new Date().toLocaleDateString('ar-YE')
       });
+      setSaveStatus(result?.ok ? (result.scope === 'account' ? 'saved' : 'session') : 'error');
     }
   };
 
@@ -75,11 +78,15 @@ export default function WeeklyQuizSection({ onAwardPoints, onSaveQuizResult }) {
         ) : (
           <>
             <span className="badge">النتيجة: {scoreCount} من {WEEKLY_QUIZ_QUESTIONS.length}</span>
-            <button type="button" className="btn-secondary" onClick={() => { setAnswers({}); setSubmitted(false); }}>
+            <button type="button" className="btn-secondary" onClick={() => { setAnswers({}); setSubmitted(false); setSaveStatus('idle'); }}> 
               إعادة المحاولة
             </button>
           </>
         )}
+      {saveStatus === 'saving' && <div className="status-banner">جارٍ حفظ نتيجتك...</div>}
+      {saveStatus === 'saved' && <div className="status-banner">تم حفظ النتيجة في حسابك.</div>}
+      {saveStatus === 'session' && <div className="status-banner">تم تسجيل النتيجة لهذه الجلسة فقط. سجّل الدخول لحفظ نتائجك في حسابك.</div>}
+      {saveStatus === 'error' && <div className="status-banner">تعذّر حفظ النتيجة في الحساب؛ بقيت ظاهرة لهذه الجلسة فقط.</div>}
       </div>
     </div>
   );

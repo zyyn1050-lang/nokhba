@@ -13,6 +13,7 @@ import OwnerAndFounderSection from './components/OwnerAndFounderSection';
 import { checkBackendHealth } from './services/apiClient';
 import { supabase, isSupabaseConfigured } from './services/supabaseClient';
 import { loadUserFromSession, signOutAccount } from './services/authService';
+import { fetchQuizResults, persistQuizResult } from './services/quizService';
 
 const GUEST_USER = {
   firstName: 'زائر',
@@ -34,6 +35,32 @@ export default function App() {
   const [quizHistory, setQuizHistory] = useState([]);
   const [backendStatus, setBackendStatus] = useState(false);
   const [appearance, setAppearance] = useState({ theme: null, navOrder: null, homeOrder: null });
+  useEffect(() => {
+    let active = true;
+    if (!user?.id || !isSupabaseConfigured) {
+      setQuizHistory([]);
+      return () => { active = false; };
+    }
+    fetchQuizResults(user.id).then((result) => {
+      if (active && result.ok) setQuizHistory(result.results);
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const handleSaveQuizResult = useCallback(async (result) => {
+    if (!user?.id || !isSupabaseConfigured) {
+      setQuizHistory((prev) => [result, ...prev]);
+      return { ok: true, scope: 'session' };
+    }
+    const saved = await persistQuizResult(user.id, result);
+    if (!saved.ok) {
+      setQuizHistory((prev) => [result, ...prev]);
+      return { ok: false, scope: 'session' };
+    }
+    setQuizHistory((prev) => [saved.result, ...prev]);
+    return { ok: true, scope: 'account' };
+  }, [user?.id]);
+
   const [siteConfig, setSiteConfig] = useState({
     tagline: 'تعلّم اليوم، وتفوّق غداً',
     founderName: 'مؤسسة ومطورة منصة NOKHBA',
@@ -199,7 +226,7 @@ export default function App() {
         {activeTab === 'labs' && <InteractiveLabsSection onAwardPoints={awardPoints} />}
         {activeTab === 'ai' && <AiAssistantSection user={user} />}
         {activeTab === 'quizzes' && (
-          <WeeklyQuizSection onAwardPoints={awardPoints} onSaveQuizResult={(res) => setQuizHistory((prev) => [res, ...prev])} />
+          <WeeklyQuizSection onAwardPoints={awardPoints} onSaveQuizResult={handleSaveQuizResult} isSignedIn={isSignedIn} />
         )}
         {activeTab === 'competitions' && <LiveCompetitionsSection onAwardPoints={awardPoints} />}
         {activeTab === 'community' && <CommunitySafeChatSection user={user} />}
