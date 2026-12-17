@@ -18,15 +18,11 @@ const GUEST_USER = {
   firstName: 'زائر',
   lastName: 'نُخبة',
   displayName: 'طالب نُخبة',
-  grade: 'الصف التاسع الأساسي',
-  schoolName: 'غير محددة (سجّل دخولك لتحديدها)',
+  grade: 'غير محدد',
+  schoolName: 'غير محددة',
   role: 'guest',
   points: 0,
-  preferences: {
-    difficultSubject: 'الرياضيات',
-    learningStyle: 'الأمثلة والخطوات',
-    targetGrade: 'امتياز (95%+)'
-  }
+  preferences: {}
 };
 
 export default function App() {
@@ -175,7 +171,9 @@ export default function App() {
                 <span className="badge">خطة الدراسة الشخصية</span>
                 <h3 style={{ fontSize: '16px', fontWeight: 800, margin: '8px 0' }}>تركيزك الحالي</h3>
                 <p style={{ fontSize: '13px', color: '#4B5563', marginBottom: '10px' }}>
-                  المادة: {user.preferences?.difficultSubject || 'الرياضيات'} • الأسلوب: {user.preferences?.learningStyle}
+                  {user.preferences?.difficultSubject || user.preferences?.learningStyle
+                    ? `المادة: ${user.preferences?.difficultSubject || 'غير محددة'} • الأسلوب: ${user.preferences?.learningStyle || 'غير محدد'}`
+                    : 'لم تُحدد تفضيلات الدراسة بعد.'}
                 </p>
                 <button type="button" className="btn-secondary" onClick={() => setActiveTab('profile')}>
                   عرض الخطة والتقارير
@@ -198,7 +196,7 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'library' && <LibrarySection onAwardPoints={awardPoints} />}
+        {activeTab === 'library' && <LibrarySection />}
         {activeTab === 'labs' && <InteractiveLabsSection onAwardPoints={awardPoints} />}
         {activeTab === 'ai' && <AiAssistantSection user={user} />}
         {activeTab === 'quizzes' && (
