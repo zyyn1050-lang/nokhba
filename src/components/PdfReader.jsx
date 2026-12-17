@@ -5,11 +5,13 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
 // يعرض الصفحة المطلوبة فور توفر بياناتها، مع السماح لـ PDF.js بطلب أجزاء الملف عند الحاجة.
-export default function PdfReader({ url, page, zoom, onLoaded, onError }) {
+export default function PdfReader({ url, page, zoom, onLoaded, onFirstPage, onError }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const docRef = useRef(null);
   const renderTaskRef = useRef(null);
+  const loadStartedAtRef = useRef(0);
+  const firstRenderedRef = useRef(false);
   const [ready, setReady] = useState(false);
   const [rendering, setRendering] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -17,6 +19,8 @@ export default function PdfReader({ url, page, zoom, onLoaded, onError }) {
   useEffect(() => {
     if (!url) return undefined;
     let cancelled = false;
+    loadStartedAtRef.current = performance.now();
+    firstRenderedRef.current = false;
     setReady(false);
     setRendering(false);
     setProgress(0);
@@ -40,7 +44,7 @@ export default function PdfReader({ url, page, zoom, onLoaded, onError }) {
       docRef.current = doc;
       setReady(true);
       setProgress(100);
-      onLoaded?.(doc.numPages);
+      onLoaded?.(doc.numPages, Math.round(performance.now() - loadStartedAtRef.current));
     }).catch((error) => {
       if (!cancelled) onError?.(error);
     });
@@ -83,7 +87,13 @@ export default function PdfReader({ url, page, zoom, onLoaded, onError }) {
       });
       renderTaskRef.current = activeRender;
       await activeRender.promise;
-      if (!cancelled) setRendering(false);
+      if (!cancelled) {
+        setRendering(false);
+        if (!firstRenderedRef.current) {
+          firstRenderedRef.current = true;
+          onFirstPage?.(Math.round(performance.now() - loadStartedAtRef.current));
+        }
+      }
     }).catch((error) => {
       if (!cancelled && error?.name !== 'RenderingCancelledException') onError?.(error);
     });
