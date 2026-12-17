@@ -106,7 +106,7 @@ export default function App() {
     '--purple-main': appearance.theme.primary, '--purple-dark': appearance.theme.primaryDark,
     '--purple-light': appearance.theme.soft, '--bg-primary': appearance.theme.background,
     '--bg-soft': appearance.theme.soft, '--bg-card': appearance.theme.card,
-    '--black-ink': appearance.theme.text, '--border-light': appearance.theme.border
+    '--black-ink': appearance.theme.text, '--gray-text': appearance.theme.key === 'dark' ? '#D2C8DC' : '#4B5563', '--border-light': appearance.theme.border
   } : {};
   const homeOrder = appearance.homeOrder || ['robot','daily','plan','status'];
 
