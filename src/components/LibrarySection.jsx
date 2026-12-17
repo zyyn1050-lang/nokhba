@@ -2,7 +2,8 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { STAGES, SUBJECTS } from '../data/curriculum';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
 import { fetchBookEditions, getBookUrl } from '../services/booksService';
-const PdfReader = React.lazy(() => import('./PdfReader'));
+const loadPdfReader = () => import('./PdfReader');
+const PdfReader = React.lazy(loadPdfReader);
 
 const EXTRA_SUBJECTS = { national: 'التربية الوطنية', quran: 'القرآن الكريم' };
 const subjectName = (id) => SUBJECTS.find((s) => s.id === id)?.name || EXTRA_SUBJECTS[id] || id || 'غير مصنّف';
@@ -58,17 +59,29 @@ export default function LibrarySection() {
   const openBook = async (book) => {
     setOpening(true);
     setOpenError('');
-    const url = await getBookUrl(book.storage_path);
-    setOpening(false);
-    if (!url) { setOpenError('تعذّر فتح هذا الكتاب الآن. حاول مرة أخرى بعد قليل.'); return; }
-    const saved = readStore(`nokhba-lib-${book.id}`, { page: 1, bookmarks: [], notes: {} });
-    setActiveBook(book);
-    setPdfUrl(url);
-    setNumPages(0);
-    setPage(saved.page || 1);
-    setBookmarks(saved.bookmarks || []);
-    setNotes(saved.notes || {});
-    setZoom(100);
+    try {
+      // حمّل قارئ PDF بالتوازي مع إنشاء الرابط المؤقت لتقليل وقت الانتظار عند أول فتح.
+      const [url] = await Promise.all([
+        getBookUrl(book.storage_path),
+        loadPdfReader()
+      ]);
+      if (!url) {
+        setOpenError('تعذّر فتح هذا الكتاب الآن. حاول مرة أخرى بعد قليل.');
+        return;
+      }
+      const saved = readStore(`nokhba-lib-${book.id}`, { page: 1, bookmarks: [], notes: {} });
+      setActiveBook(book);
+      setPdfUrl(url);
+      setNumPages(0);
+      setPage(saved.page || 1);
+      setBookmarks(saved.bookmarks || []);
+      setNotes(saved.notes || {});
+      setZoom(100);
+    } catch {
+      setOpenError('تعذّر تجهيز قارئ الكتاب. تحققي من الاتصال ثم حاولي مرة أخرى.');
+    } finally {
+      setOpening(false);
+    }
   };
 
   const persist = (next) => {
