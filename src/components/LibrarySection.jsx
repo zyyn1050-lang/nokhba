@@ -27,6 +27,7 @@ export default function LibrarySection() {
   const [opening, setOpening] = useState(false);
   const [numPages, setNumPages] = useState(0);
   const [page, setPage] = useState(1);
+  const [pageJump, setPageJump] = useState('1');
   const [zoom, setZoom] = useState(100);
   const [bookmarks, setBookmarks] = useState([]);
   const [notes, setNotes] = useState({});
@@ -72,6 +73,7 @@ export default function LibrarySection() {
       setPdfUrl(url);
       setNumPages(0);
       setPage(saved.page || 1);
+      setPageJump(String(saved.page || 1));
       setBookmarks(saved.bookmarks || []);
       setNotes(saved.notes || {});
       setZoom(100);
@@ -90,6 +92,7 @@ export default function LibrarySection() {
   const goPage = (p) => {
     const clamped = Math.min(Math.max(1, p), numPages || 1);
     setPage(clamped);
+    setPageJump(String(clamped));
     persist({ page: clamped });
   };
 
@@ -163,6 +166,31 @@ export default function LibrarySection() {
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', alignItems: 'center' }}>
             <button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => goPage(page - 1)}>الصفحة السابقة</button>
             <button type="button" className="btn-secondary" disabled={!numPages || page >= numPages} onClick={() => goPage(page + 1)}>الصفحة التالية</button>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const target = Number.parseInt(pageJump, 10);
+                if (Number.isInteger(target) && target >= 1 && target <= numPages) goPage(target);
+                else setPageJump(String(page));
+              }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <label htmlFor="pdf-page-jump" style={{ fontSize: '13px', fontWeight: 700 }}>انتقال إلى صفحة:</label>
+              <input
+                id="pdf-page-jump"
+                className="input-field"
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max={numPages || undefined}
+                value={pageJump}
+                onChange={(e) => setPageJump(e.target.value)}
+                disabled={!numPages}
+                aria-label="رقم صفحة PDF"
+                style={{ width: '76px', minWidth: '76px', padding: '8px' }}
+              />
+              <button type="submit" className="btn-secondary" disabled={!numPages}>انتقال</button>
+            </form>
             <button type="button" className="btn-secondary" onClick={() => setZoom((z) => Math.min(250, z + 20))}>تكبير +</button>
             <button type="button" className="btn-secondary" onClick={() => setZoom((z) => Math.max(60, z - 20))}>تصغير -</button>
             <button type="button" className="btn-primary" onClick={toggleBookmark}>
