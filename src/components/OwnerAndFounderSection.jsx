@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
+import FeedbackInbox from './FeedbackInbox';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'الرئيسية' }, { id: 'library', label: 'المكتبة التعليمية' },
@@ -112,5 +113,6 @@ export default function OwnerAndFounderSection({ siteConfig, onUpdateSiteConfig,
         {notice && <div className="status-banner" role="status">{notice}</div>}
       </form>}
     </section>
+    {ownerState === 'owner' && <FeedbackInbox />}
   </div>;
 }
