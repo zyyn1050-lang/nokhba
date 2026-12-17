@@ -24,10 +24,11 @@ export default function PdfReader({ url, page, zoom, onLoaded, onError }) {
 
     const loadingTask = pdfjsLib.getDocument({
       url,
-      // اطلب أجزاء الملف عند الحاجة بدلاً من تنزيله كاملاً قبل عرض الصفحة الأولى.
-      rangeChunkSize: 262144,
-      disableStream: true,
-      disableAutoFetch: true
+      // اترك PDF.js يستخدم البث التدريجي الافتراضي لبدء عرض الصفحة الأولى
+      // قبل اكتمال تنزيل الملف، مع إبقاء طلبات النطاق متاحة عند دعم الخادم.
+      rangeChunkSize: 65536,
+      disableStream: false,
+      disableAutoFetch: false
     });
 
     loadingTask.onProgress = ({ loaded, total }) => {
