@@ -38,6 +38,7 @@ button, input, select, textarea {
 }
 
 .app-shell {
+  color: var(--black-ink);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -284,3 +285,21 @@ button, input, select, textarea {
   .home-feature-grid { grid-template-columns: 1fr; }
   .home-feature-robot { grid-column: auto; }
 }
+
+
+/* Accessible contrast for owner-selected dark and light themes. */
+.app-shell :where(h1,h2,h3,h4,h5,h6,strong,label,legend,summary,p,li,small) {
+  color: inherit;
+}
+.app-shell .section-title { color: var(--black-ink); }
+.app-shell .section-sub,
+.app-shell .brand-tagline,
+.app-shell .muted,
+.app-shell .help-text { color: var(--gray-text); }
+.app-shell .theme-choice,
+.app-shell .order-row { color: var(--black-ink); }
+.app-shell input,
+.app-shell textarea,
+.app-shell select { color: var(--black-ink); background-color: var(--bg-card); }
+.app-shell input::placeholder,
+.app-shell textarea::placeholder { color: var(--gray-text); opacity: 1; }
