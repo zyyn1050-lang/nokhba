@@ -25,7 +25,6 @@ export default function PdfReader({ url, page, zoom, onLoaded, onError }) {
     const loadingTask = pdfjsLib.getDocument({
       url,
       rangeChunkSize: 65536,
-      disableAutoFetch: true,
       disableStream: false
     });
 
